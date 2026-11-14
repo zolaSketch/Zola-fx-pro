@@ -1,6 +1,6 @@
 # Nura — your AI thinking partner
 
-A lightweight, bring-your-own-key AI chat workspace. Use OpenAI, Anthropic, Google Gemini, or OpenRouter, choose any model your account can access, and optionally add custom instructions. Conversations are saved in the browser; API keys are stored only in session storage for the current browser tab.
+A lightweight, bring-your-own-key AI chat workspace. Use OpenAI, Anthropic, Google Gemini, OpenRouter, or AgentRouter, choose any model your account can access, and optionally add custom instructions. Conversations are saved in the browser; API keys are stored only in session storage for the current browser tab.
 
 ## Run
 
@@ -10,7 +10,7 @@ Requires Python 3.9 or newer; no packages to install.
 python3 server.py
 ```
 
-Open `http://localhost:8080`, choose **Connect API**, select your provider, paste a key and select a model. Set `PORT` to use a different port. Provider API access and billing are managed by the provider, not Nura. Sending a message sends the conversation and custom instructions to the selected provider. The app needs outbound access to that provider's API.
+Open `http://localhost:8080`, choose **Connect API**, select your provider, paste a key and select a model. Set `PORT` to use a different port. Provider API access and billing are managed by the provider, not Nura. Sending a message sends the conversation and custom instructions to the selected provider. The app needs outbound access to that provider's API. For AgentRouter, enter an exact model ID from its model status page. Claude-prefixed models use the Anthropic Messages endpoint; other models use Chat Completions. AgentRouter may restrict browser clients or availability, so direct access is not guaranteed.
 
 ## Privacy and deployment
 

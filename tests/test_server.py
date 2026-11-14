@@ -58,6 +58,23 @@ class RelayTests(unittest.TestCase):
                     status, body = self.post({'provider': provider, 'apiKey': 'secret-key', 'model': 'test-model', 'systemPrompt': 'Be helpful', 'messages': [{'role': 'user', 'content': 'Hi'}]})
                 self.assertEqual((status, body), (200, {'content': 'hello'}))
 
+    def test_agentrouter_protocols(self):
+        for model, path, result in [
+            ('gpt-5', '/v1/chat/completions', {'choices': [{'message': {'content': 'hello'}}]}),
+            ('claude-sonnet-4-5', '/v1/messages', {'content': [{'type': 'text', 'text': 'hello'}]}),
+        ]:
+            with self.subTest(model=model):
+                def fake_open(request, timeout):
+                    self.assertEqual(request.full_url, 'https://agentrouter.org' + path)
+                    self.assertEqual(request.get_header('Authorization'), 'Bearer secret-key')
+                    if model.startswith('claude-'):
+                        self.assertEqual(request.get_header('Anthropic-version'), '2023-06-01')
+                        self.assertEqual(json.loads(request.data)['max_tokens'], 4096)
+                    return io.BytesIO(json.dumps(result).encode())
+                with patch.object(server, 'urlopen', fake_open):
+                    status, body = self.post({'provider': 'agentrouter', 'apiKey': 'secret-key', 'model': model, 'messages': [{'role': 'user', 'content': 'Hi'}]})
+                self.assertEqual((status, body), (200, {'content': 'hello'}))
+
     def test_error_redacts_key(self):
         def fake_open(request, timeout):
             raise HTTPError(request.full_url, 401, 'Unauthorized', {}, io.BytesIO(b'{"error":{"message":"bad secret-key"}}'))

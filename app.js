@@ -1,7 +1,7 @@
 (() => {
   const $ = id => document.getElementById(id);
-  const defaults = {openai:'gpt-4o-mini', anthropic:'claude-sonnet-4-5', gemini:'gemini-2.5-flash', openrouter:'openai/gpt-4o-mini'};
-  const names = {openai:'OpenAI', anthropic:'Anthropic', gemini:'Google Gemini', openrouter:'OpenRouter'};
+  const defaults = {agentrouter:'gpt-5', openai:'gpt-4o-mini', anthropic:'claude-sonnet-4-5', gemini:'gemini-2.5-flash', openrouter:'openai/gpt-4o-mini'};
+  const names = {agentrouter:'AgentRouter', openai:'OpenAI', anthropic:'Anthropic', gemini:'Google Gemini', openrouter:'OpenRouter'};
   const load = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
   let config = {...{provider:'openai',model:defaults.openai,systemPrompt:'',connectionMode:'direct'}, ...load('nura-settings', {})};
   if (!defaults[config.provider]) config.provider = 'openai';
@@ -51,17 +51,18 @@
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSettings();closeSidebar();}if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();newChat();}});
   async function requestChat(settings, key, messages) {
     const {provider,model,systemPrompt,connectionMode}=settings;
+    const agentClaude=provider==='agentrouter' && model.toLowerCase().startsWith('claude-');
     let url, headers={'Content-Type':'application/json'}, payload;
     if(connectionMode==='relay') { url='/api/chat'; payload={provider,apiKey:key,model,systemPrompt,messages}; }
-    else if(provider==='openai'||provider==='openrouter') { url=provider==='openai'?'https://api.openai.com/v1/chat/completions':'https://openrouter.ai/api/v1/chat/completions';headers.Authorization='Bearer '+key;payload={model,messages:[...(systemPrompt?[{role:'system',content:systemPrompt}]:[]),...messages]}; }
-    else if(provider==='anthropic') {url='https://api.anthropic.com/v1/messages';headers['x-api-key']=key;headers['anthropic-version']='2023-06-01';headers['anthropic-dangerous-direct-browser-access']='true';payload={model,max_tokens:4096,messages};if(systemPrompt)payload.system=systemPrompt;}
+    else if(provider==='openai'||provider==='openrouter'||(provider==='agentrouter'&&!agentClaude)) { url=provider==='agentrouter'?'https://agentrouter.org/v1/chat/completions':provider==='openai'?'https://api.openai.com/v1/chat/completions':'https://openrouter.ai/api/v1/chat/completions';headers.Authorization='Bearer '+key;payload={model,messages:[...(systemPrompt?[{role:'system',content:systemPrompt}]:[]),...messages]}; }
+    else if(provider==='anthropic'||agentClaude) {url=agentClaude?'https://agentrouter.org/v1/messages':'https://api.anthropic.com/v1/messages';if(agentClaude)headers.Authorization='Bearer '+key;else {headers['x-api-key']=key;headers['anthropic-dangerous-direct-browser-access']='true';}headers['anthropic-version']='2023-06-01';payload={model,max_tokens:4096,messages};if(systemPrompt)payload.system=systemPrompt;}
     else {url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent';headers['x-goog-api-key']=key;payload={contents:messages.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]}))};if(systemPrompt)payload.systemInstruction={parts:[{text:systemPrompt}]};}
-    let response;try{response=await fetch(url,{method:'POST',headers,body:JSON.stringify(payload)});}catch{throw new Error(connectionMode==='relay'?'Could not reach the app server.':'Could not reach the provider from your browser. Check your connection or try server relay in settings.');}
-    let data;try{data=await response.json();}catch{throw new Error('The server returned an invalid response.');}
+    let response;try{response=await fetch(url,{method:'POST',headers,body:JSON.stringify(payload)});}catch{throw new Error(connectionMode==='relay'?'Could not reach the app server.':'Could not reach the provider from your browser. Check your connection and whether the provider allows browser access.');}
+    let data;try{data=await response.json();}catch{throw new Error('The provider returned an unexpected response. It may be blocking browser access.');}
     if(!response.ok){let message=typeof data.error==='string'?data.error:data.error?.message || 'Request failed.';throw new Error(String(message).split(key).join('[redacted]').slice(0,500));}
     if(connectionMode==='relay')return data;
-    if(provider==='openai'||provider==='openrouter')return {content:data.choices?.[0]?.message?.content};
-    if(provider==='anthropic')return {content:(data.content||[]).filter(part=>part.type==='text').map(part=>part.text).join('\n')};
+    if(provider==='openai'||provider==='openrouter'||(provider==='agentrouter'&&!agentClaude))return {content:data.choices?.[0]?.message?.content};
+    if(provider==='anthropic'||agentClaude)return {content:(data.content||[]).filter(part=>part.type==='text').map(part=>part.text).join('\n')};
     return {content:(data.candidates?.[0]?.content?.parts||[]).map(part=>part.text||'').join('\n')};
   }
   $('chatForm').onsubmit=async e=>{

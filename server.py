@@ -54,7 +54,7 @@ class Handler(BaseHTTPRequestHandler):
             data = json.loads(self.rfile.read(length))
             provider, key, model = data.get('provider'), data.get('apiKey'), data.get('model')
             messages, system = data.get('messages'), data.get('systemPrompt', '')
-            if provider not in ('openai', 'anthropic', 'gemini', 'openrouter'):
+            if provider not in ('openai', 'anthropic', 'gemini', 'openrouter', 'agentrouter'):
                 raise ValueError('Unsupported provider.')
             if not isinstance(key, str) or not key.strip() or len(key) > 4096 or '\n' in key or '\r' in key:
                 raise ValueError('A valid API key is required.')
@@ -68,13 +68,17 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(msg, dict) or msg.get('role') not in ('user', 'assistant') or not isinstance(msg.get('content'), str) or len(msg['content']) > 100000:
                     raise ValueError('Invalid conversation message.')
             headers = {'Content-Type': 'application/json'}
-            if provider in ('openai', 'openrouter'):
-                url = 'https://api.openai.com/v1/chat/completions' if provider == 'openai' else 'https://openrouter.ai/api/v1/chat/completions'
+            agent_claude = provider == 'agentrouter' and model.lower().startswith('claude-')
+            if provider in ('openai', 'openrouter') or (provider == 'agentrouter' and not agent_claude):
+                urls = {'openai': 'https://api.openai.com/v1/chat/completions', 'openrouter': 'https://openrouter.ai/api/v1/chat/completions', 'agentrouter': 'https://agentrouter.org/v1/chat/completions'}
+                url = urls[provider]
                 headers['Authorization'] = 'Bearer ' + key
                 payload = {'model': model, 'messages': ([{'role': 'system', 'content': system}] if system else []) + messages}
-            elif provider == 'anthropic':
-                url = 'https://api.anthropic.com/v1/messages'
-                headers.update({'x-api-key': key, 'anthropic-version': '2023-06-01'})
+            elif provider == 'anthropic' or agent_claude:
+                url = 'https://agentrouter.org/v1/messages' if agent_claude else 'https://api.anthropic.com/v1/messages'
+                headers['anthropic-version'] = '2023-06-01'
+                if agent_claude: headers['Authorization'] = 'Bearer ' + key
+                else: headers['x-api-key'] = key
                 payload = {'model': model, 'max_tokens': 4096, 'messages': messages}
                 if system: payload['system'] = system
             else:
@@ -87,9 +91,9 @@ class Handler(BaseHTTPRequestHandler):
             request = Request(url, data=json.dumps(payload).encode('utf-8'), headers=headers, method='POST')
             with urlopen(request, timeout=120) as response:
                 result = json.load(response)
-            if provider in ('openai', 'openrouter'):
+            if provider in ('openai', 'openrouter') or (provider == 'agentrouter' and not agent_claude):
                 content = result['choices'][0]['message'].get('content') or ''
-            elif provider == 'anthropic':
+            elif provider == 'anthropic' or agent_claude:
                 content = '\n'.join(part.get('text', '') for part in result.get('content', []) if part.get('type') == 'text')
             else:
                 content = '\n'.join(part.get('text', '') for part in result['candidates'][0]['content']['parts'])
