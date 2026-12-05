@@ -161,7 +161,8 @@ def parse_pair(pair: str) -> tuple[str, str]:
     match = _PAIR_RE.match(pair)
     if not match:
         raise InvalidPairError(
-            f"Invalid currency pair {pair!r}. Expected 6 alphabetic characters such as 'EUR/USD' or 'EURUSD'."
+            f"Invalid currency pair {pair!r}. "
+            "Expected 6 alphabetic characters such as 'EUR/USD' or 'EURUSD'."
         )
     base, quote = match.group(1).upper(), match.group(2).upper()
     if base == quote:
@@ -204,9 +205,8 @@ def get_pair_spec(
             ),
         )
 
-    if pip_size is not None:
-        if not math.isfinite(pip_size) or pip_size <= 0:
-            raise ValidationError(f"pip_size must be a finite positive number, got {pip_size!r}.")
+    if pip_size is not None and (not math.isfinite(pip_size) or pip_size <= 0):
+        raise ValidationError(f"pip_size must be a finite positive number, got {pip_size!r}.")
     if contract_size is not None and contract_size <= 0:
         raise ValidationError(
             f"contract_size must be a positive integer, got {contract_size!r}."

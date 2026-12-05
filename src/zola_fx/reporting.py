@@ -72,7 +72,12 @@ def _fmt_kv_text(title: str, rows: Sequence[tuple[str, str]], *, footer: str | N
     return "\n".join(lines)
 
 
-def _fmt_kv_markdown(title: str, rows: Sequence[tuple[str, str]], *, footer: str | None = None) -> str:
+def _fmt_kv_markdown(
+    title: str,
+    rows: Sequence[tuple[str, str]],
+    *,
+    footer: str | None = None,
+) -> str:
     lines = [f"## {title}", "", "| Metric | Value |", "| :--- | ---: |"]
     for key, val in rows:
         if key == "---":
@@ -83,7 +88,11 @@ def _fmt_kv_markdown(title: str, rows: Sequence[tuple[str, str]], *, footer: str
     return "\n".join(lines)
 
 
-def _fmt_table_text(headers: Sequence[str], rows: Sequence[Sequence[str]], right_align: set[int]) -> str:
+def _fmt_table_text(
+    headers: Sequence[str],
+    rows: Sequence[Sequence[str]],
+    right_align: set[int],
+) -> str:
     widths = [len(h) for h in headers]
     for row in rows:
         for i, cell in enumerate(row):
@@ -196,7 +205,10 @@ def format_position_size(
 
     rows: list[tuple[str, str]] = [
         ("Account Balance", _fmt_money(result.account_balance, acct)),
-        ("Target Risk", f"{result.risk_percent:.2f}% ({_fmt_money(result.target_risk_amount, acct)})"),
+        (
+            "Target Risk",
+            f"{result.risk_percent:.2f}% ({_fmt_money(result.target_risk_amount, acct)})",
+        ),
         ("Stop Loss", f"{result.stop_loss_pips:.2f} pips"),
     ]
     if result.entry_price is not None and result.stop_loss_price is not None:
@@ -222,7 +234,8 @@ def format_position_size(
             ("Pip Value (Position)", f"{result.pip_value_position:,.4f} {acct}"),
             (
                 "Actual Risk",
-                f"{result.actual_risk_percent:.2f}% ({_fmt_money(result.actual_risk_amount, acct)})",
+                f"{result.actual_risk_percent:.2f}% "
+                f"({_fmt_money(result.actual_risk_amount, acct)})",
             ),
         ]
     )
@@ -231,7 +244,9 @@ def format_position_size(
         rows.append(("Take Profit", f"{result.take_profit_pips:.2f} pips"))
         rows.append(("Risk / Reward", f"1 : {result.risk_reward_ratio:.2f}"))
         if result.potential_profit is not None:
-            rows.append(("Potential Profit", _fmt_money(result.potential_profit, acct, signed=True)))
+            rows.append(
+                ("Potential Profit", _fmt_money(result.potential_profit, acct, signed=True))
+            )
 
     if result.notional_value_account is not None:
         rows.append(("Notional Value", _fmt_money(result.notional_value_account, acct)))
@@ -302,7 +317,10 @@ def format_performance_report(
             "Gross Profit / Loss",
             f"+{metrics.gross_profit:,.2f} / {_fmt_loss_mag(metrics.gross_loss)} {c}",
         ),
-        ("Total Commission / Swap", f"{metrics.total_commission:,.2f} / {metrics.total_swap:+,.2f} {c}"),
+        (
+            "Total Commission / Swap",
+            f"{metrics.total_commission:,.2f} / {metrics.total_swap:+,.2f} {c}",
+        ),
         ("---", ""),
         (
             "Trades (W / L / BE)",
@@ -365,7 +383,8 @@ def format_performance_report(
         if breakdown:
             table_rows = _breakdown_rows(breakdown, c)
             if fmt == "markdown":
-                sections.append(f"### {heading}\n\n" + _fmt_table_markdown(headers, table_rows, right))
+                md_table = _fmt_table_markdown(headers, table_rows, right)
+                sections.append(f"### {heading}\n\n{md_table}")
             else:
                 sections.append(f"{heading}\n" + _fmt_table_text(headers, table_rows, right))
 

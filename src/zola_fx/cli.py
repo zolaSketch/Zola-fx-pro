@@ -50,7 +50,10 @@ def _add_conversion_args(parser: argparse.ArgumentParser) -> None:
         "--rate",
         type=float,
         default=None,
-        help="Spot rate of the traded pair (BASE/QUOTE). Needed for indirect pairs (e.g. USD/JPY in USD).",
+        help=(
+            "Spot rate of the traded pair (BASE/QUOTE). "
+            "Needed for indirect pairs (e.g. USD/JPY in USD)."
+        ),
     )
     parser.add_argument(
         "--quote-to-account",
@@ -123,7 +126,12 @@ def build_parser() -> argparse.ArgumentParser:
         "position-size",
         help="Calculate risk-adjusted lot size from balance, risk %%, and stop loss.",
     )
-    p_pos.add_argument("-p", "--pair", required=True, help="Currency pair, e.g. EUR/USD or GBP/JPY.")
+    p_pos.add_argument(
+        "-p",
+        "--pair",
+        required=True,
+        help="Currency pair, e.g. EUR/USD or GBP/JPY.",
+    )
     p_pos.add_argument(
         "-b",
         "--balance",
@@ -322,8 +330,18 @@ def build_parser() -> argparse.ArgumentParser:
         default=0.0,
         help="Round-turn commission per standard lot in account currency (default: 0.0).",
     )
-    p_bt.add_argument("--lot-step", type=float, default=0.01, help="Broker lot step (default: 0.01).")
-    p_bt.add_argument("--min-lot", type=float, default=0.01, help="Minimum lot size (default: 0.01).")
+    p_bt.add_argument(
+        "--lot-step",
+        type=float,
+        default=0.01,
+        help="Broker lot step (default: 0.01).",
+    )
+    p_bt.add_argument(
+        "--min-lot",
+        type=float,
+        default=0.01,
+        help="Minimum lot size (default: 0.01).",
+    )
     p_bt.add_argument(
         "--no-reversal",
         action="store_true",

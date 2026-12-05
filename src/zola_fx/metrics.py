@@ -67,7 +67,11 @@ def _daily_returns(trades: Sequence[Trade], initial_balance: float) -> list[floa
         ts = trade.closed_at or trade.opened_at
         if ts is None:
             continue
-        ts_utc = ts.replace(tzinfo=timezone.utc) if ts.tzinfo is None else ts.astimezone(timezone.utc)
+        ts_utc = (
+            ts.replace(tzinfo=timezone.utc)
+            if ts.tzinfo is None
+            else ts.astimezone(timezone.utc)
+        )
         daily_pnl[ts_utc.date()] += trade.pnl
 
     if len(daily_pnl) < 2:

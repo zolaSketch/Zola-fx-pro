@@ -77,7 +77,9 @@ def load_candles_csv(path: str | Path, *, sort: bool = True) -> list[Candle]:
                         resolved[canonical] = header_map[alias]
                         break
 
-            missing = [k for k in ("timestamp", "open", "high", "low", "close") if k not in resolved]
+            missing = [
+                k for k in ("timestamp", "open", "high", "low", "close") if k not in resolved
+            ]
             if missing:
                 raise BacktestError(
                     f"{file_path.name}: missing required OHLC columns: {', '.join(missing)}."
@@ -383,7 +385,11 @@ def run_backtest(
         trades.append(trade)
         return net_pnl
 
-    def _open_position(direction: Direction, bar: Candle, current_equity: float) -> _OpenPosition | None:
+    def _open_position(
+        direction: Direction,
+        bar: Candle,
+        current_equity: float,
+    ) -> _OpenPosition | None:
         if current_equity <= 0:
             return None
         if direction == "LONG":

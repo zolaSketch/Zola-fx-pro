@@ -112,7 +112,8 @@ def _resolve_conversion(
                 1.0 / quote_to_account_rate,
             )
         raise MissingConversionRateError(
-            f"Exchange rate for {spec.symbol} is required when account currency is {account_currency}."
+            f"Exchange rate for {spec.symbol} is required when account currency "
+            f"is {account_currency}."
         )
 
     # Case 3: Cross pair — account currency is neither base nor quote.

@@ -203,7 +203,9 @@ class Trade:
             raise ValidationError(f"commission must be non-negative, got {self.commission!r}.")
         if not math.isfinite(self.swap):
             raise ValidationError(f"swap must be finite, got {self.swap!r}.")
-        if self.stop_loss is not None and (not math.isfinite(self.stop_loss) or self.stop_loss <= 0):
+        if self.stop_loss is not None and (
+            not math.isfinite(self.stop_loss) or self.stop_loss <= 0
+        ):
             raise ValidationError(f"stop_loss must be positive, got {self.stop_loss!r}.")
         if self.take_profit is not None and (
             not math.isfinite(self.take_profit) or self.take_profit <= 0
@@ -701,7 +703,9 @@ class TradeJournal:
             for trade in self.trades:
                 row = trade.to_dict()
                 row["tags"] = ";".join(trade.tags)
-                writer.writerow({col: ("" if row[col] is None else row[col]) for col in _CSV_COLUMNS})
+                writer.writerow(
+                    {col: ("" if row[col] is None else row[col]) for col in _CSV_COLUMNS}
+                )
         return dest
 
     def to_json(self, path: str | Path, *, indent: int = 2) -> Path:
