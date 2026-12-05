@@ -53,6 +53,13 @@ from zola_fx.position import (
     calculate_pip_value,
     calculate_position_size,
 )
+from zola_fx.reporting import (
+    format_backtest_report,
+    format_pairs_table,
+    format_performance_report,
+    format_pip_value,
+    format_position_size,
+)
 
 __version__ = "0.1.0"
 
@@ -97,4 +104,9 @@ __all__ = [
     "BacktestResult",
     "load_candles_csv",
     "run_backtest",
+    "format_pairs_table",
+    "format_pip_value",
+    "format_position_size",
+    "format_performance_report",
+    "format_backtest_report",
 ]
