@@ -1,0 +1,7 @@
+# zola-fx uses only the Python standard library at runtime.
+# No third-party runtime dependencies are required.
+#
+# For development and testing, install:
+#   pip install -r requirements-dev.txt
+# or:
+#   pip install -e ".[dev]"
