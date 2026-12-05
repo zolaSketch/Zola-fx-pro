@@ -4,3 +4,18 @@ build/
 .DS_Store
 *.log
 kidase/ቅዳሴ-መልመጃ.html
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+*.egg
+.eggs/
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+.ruff_cache/
+.mypy_cache/

@@ -1,0 +1,19 @@
+trade_id,pair,direction,opened_at,closed_at,entry_price,exit_price,lots,stop_loss,take_profit,risk_amount,commission,swap,pnl,strategy,tags,notes
+T001,EUR/USD,LONG,2026-01-05T08:15:00Z,2026-01-05T15:40:00Z,1.0840,1.0890,0.40,1.0815,1.0890,100.00,2.80,0.00,197.20,london-breakout,london;trend,Clean break above Asian high
+T002,GBP/USD,SHORT,2026-01-06T09:00:00Z,2026-01-06T12:20:00Z,1.2720,1.2750,0.33,1.2750,1.2660,99.00,2.31,0.00,-101.31,london-breakout,london,Stopped out on CPI surprise
+T003,USD/JPY,LONG,2026-01-08T13:30:00Z,2026-01-09T10:15:00Z,150.20,151.10,0.50,149.90,151.10,100.00,3.50,1.80,296.31,trend-pullback,ny;swing,Held overnight positive carry
+T004,EUR/GBP,SHORT,2026-01-12T08:30:00Z,2026-01-12T16:00:00Z,0.8540,0.8505,0.40,0.8560,0.8500,101.60,2.80,0.00,175.00,mean-reversion,london,Manual exit near round level
+T005,AUD/USD,LONG,2026-01-14T01:00:00Z,2026-01-14T07:45:00Z,0.6580,0.6555,0.40,0.6555,0.6630,100.00,2.80,0.00,-102.80,trend-pullback,asia,False breakout at resistance
+T006,EUR/USD,SHORT,2026-01-16T14:00:00Z,2026-01-16T18:30:00Z,1.0910,1.0850,0.35,1.0940,1.0850,105.00,2.45,0.00,207.55,trend-pullback,ny;trend,Hit full 2R target
+T007,GBP/JPY,LONG,2026-01-19T08:05:00Z,2026-01-19T11:10:00Z,191.50,191.00,0.30,191.00,192.50,100.00,2.10,0.00,-102.10,london-breakout,london;volatile,Wicked out at stop
+T008,USD/CAD,SHORT,2026-01-21T14:15:00Z,2026-01-22T15:00:00Z,1.3560,1.3485,0.45,1.3590,1.3485,100.00,3.15,-1.20,245.90,trend-pullback,ny;swing,Strong oil rally aided CAD
+T009,EUR/USD,LONG,2026-01-23T08:45:00Z,2026-01-23T14:20:00Z,1.0825,1.0825,0.40,1.0800,1.0875,100.00,0.00,0.00,0.00,london-breakout,london;be,Moved stop to breakeven at +1R
+T010,GBP/USD,LONG,2026-01-26T09:10:00Z,2026-01-26T16:50:00Z,1.2680,1.2745,0.35,1.2650,1.2745,105.00,2.45,0.00,225.05,london-breakout,london;trend,Clean London continuation
+T011,USD/JPY,SHORT,2026-01-28T14:00:00Z,2026-01-28T17:30:00Z,151.80,152.15,0.45,152.15,151.10,103.50,3.15,0.00,-106.62,mean-reversion,ny,Trend remained strong
+T012,EUR/GBP,LONG,2026-01-30T08:20:00Z,2026-01-30T14:10:00Z,0.8490,0.8470,0.40,0.8470,0.8530,101.60,2.80,0.00,-104.40,mean-reversion,london,Lost range support
+T013,AUD/USD,SHORT,2026-02-02T02:15:00Z,2026-02-02T11:30:00Z,0.6540,0.6480,0.35,0.6570,0.6480,105.00,2.45,0.00,207.55,trend-pullback,asia;trend,Followed RBA dovish tone
+T014,EUR/USD,LONG,2026-02-04T08:10:00Z,2026-02-05T09:00:00Z,1.0790,1.0865,0.36,1.0760,1.0865,108.00,2.52,-0.85,266.63,trend-pullback,london;swing,2.5R pullback continuation
+T015,GBP/USD,SHORT,2026-02-06T13:45:00Z,2026-02-06T16:15:00Z,1.2710,1.2650,0.36,1.2740,1.2650,108.00,2.52,0.00,213.48,london-breakout,ny,NFP momentum fade rejected
+T016,USD/CAD,LONG,2026-02-09T14:30:00Z,2026-02-09T19:00:00Z,1.3450,1.3420,0.48,1.3420,1.3510,107.00,3.36,0.00,-110.66,mean-reversion,ny,Counter-trend stopped out
+T017,USD/JPY,LONG,2026-02-11T08:00:00Z,2026-02-12T12:00:00Z,150.60,151.35,0.48,150.25,151.35,111.00,3.36,2.10,236.53,trend-pullback,swing;trend,Yield spread bounce
+T018,EUR/USD,SHORT,2026-02-13T09:15:00Z,2026-02-13T15:45:00Z,1.0880,1.0835,0.44,1.0905,1.0830,110.00,3.08,0.00,194.92,london-breakout,london,Closed ahead of weekend
