@@ -10,6 +10,20 @@ from zola_fx.exceptions import (
     ValidationError,
     ZolaFXError,
 )
+from zola_fx.journal import (
+    EquityPoint,
+    Trade,
+    TradeJournal,
+    normalize_direction,
+    parse_timestamp,
+)
+from zola_fx.metrics import (
+    GroupSummary,
+    PerformanceMetrics,
+    breakdown_by_pair,
+    breakdown_by_strategy,
+    calculate_metrics,
+)
 from zola_fx.pairs import (
     MAJOR_PAIRS,
     MINOR_PAIRS,
@@ -55,4 +69,14 @@ __all__ = [
     "PositionSizeResult",
     "calculate_pip_value",
     "calculate_position_size",
+    "Trade",
+    "EquityPoint",
+    "TradeJournal",
+    "normalize_direction",
+    "parse_timestamp",
+    "GroupSummary",
+    "PerformanceMetrics",
+    "calculate_metrics",
+    "breakdown_by_pair",
+    "breakdown_by_strategy",
 ]
