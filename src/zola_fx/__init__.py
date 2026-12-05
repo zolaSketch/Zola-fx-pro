@@ -2,6 +2,16 @@
 
 from __future__ import annotations
 
+from zola_fx.backtest import (
+    BacktestConfig,
+    BacktestResult,
+    Candle,
+    DonchianBreakoutStrategy,
+    SMACrossoverStrategy,
+    Strategy,
+    load_candles_csv,
+    run_backtest,
+)
 from zola_fx.exceptions import (
     BacktestError,
     InvalidPairError,
@@ -79,4 +89,12 @@ __all__ = [
     "calculate_metrics",
     "breakdown_by_pair",
     "breakdown_by_strategy",
+    "Candle",
+    "Strategy",
+    "SMACrossoverStrategy",
+    "DonchianBreakoutStrategy",
+    "BacktestConfig",
+    "BacktestResult",
+    "load_candles_csv",
+    "run_backtest",
 ]
