@@ -10,6 +10,25 @@ from zola_fx.exceptions import (
     ValidationError,
     ZolaFXError,
 )
+from zola_fx.pairs import (
+    MAJOR_PAIRS,
+    MINOR_PAIRS,
+    PAIR_CATALOG,
+    STANDARD_LOT_UNITS,
+    PairSpec,
+    get_pair_spec,
+    list_pairs,
+    normalize_currency,
+    normalize_pair,
+    parse_pair,
+    pips_between,
+)
+from zola_fx.position import (
+    PipValueResult,
+    PositionSizeResult,
+    calculate_pip_value,
+    calculate_position_size,
+)
 
 __version__ = "0.1.0"
 
@@ -21,4 +40,19 @@ __all__ = [
     "MissingConversionRateError",
     "JournalLoadError",
     "BacktestError",
+    "MAJOR_PAIRS",
+    "MINOR_PAIRS",
+    "PAIR_CATALOG",
+    "STANDARD_LOT_UNITS",
+    "PairSpec",
+    "get_pair_spec",
+    "list_pairs",
+    "normalize_currency",
+    "normalize_pair",
+    "parse_pair",
+    "pips_between",
+    "PipValueResult",
+    "PositionSizeResult",
+    "calculate_pip_value",
+    "calculate_position_size",
 ]
