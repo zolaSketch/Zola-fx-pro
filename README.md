@@ -1,5 +1,10 @@
 # zola-fx
 
+[![Release v0.1.0](https://img.shields.io/badge/release-v0.1.0-0969DA.svg)](https://github.com/zolaSketch/Zola-fx-pro/releases/tag/v0.1.0)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB.svg)](https://www.python.org/downloads/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-2EA44F.svg)](LICENSE)
+[![Dependencies: none](https://img.shields.io/badge/dependencies-none%20%28stdlib%29-2EA44F.svg)](pyproject.toml)
+
 A lightweight, zero-dependency Python toolkit from **Zola Trading FX** for FX risk management, position sizing, trade journal analytics, and bar-level strategy backtesting.
 
 Everything runs on the Python 3.10+ standard library, so you can install it quickly in scripts, CI pipelines, or trading notebooks without pulling in heavy numerical stacks.
@@ -133,7 +138,7 @@ For indirect pairs (`USD/JPY`, `USD/CAD`, etc.), `--entry` is automatically reus
 # Terminal summary with pair and strategy breakdowns
 zola-fx report examples/sample_trades.csv --balance 10000 --by-pair --by-strategy
 
-# Filter to one pair and export a Markdown report
+# Filter by strategy and export a Markdown report
 zola-fx report examples/sample_trades.csv \
   --strategy trend-pullback \
   --format markdown \
@@ -219,13 +224,14 @@ Any class with a `name` property and a `generate_signals(candles)` method return
 ```python
 from collections.abc import Sequence
 from zola_fx import BacktestConfig, Candle, load_candles_csv, run_backtest
+from zola_fx.backtest import Signal
 
 
 class ThreeBarMomentum:
     name = "three-bar-momentum"
 
-    def generate_signals(self, candles: Sequence[Candle]) -> list[str | None]:
-        signals: list[str | None] = [None] * len(candles)
+    def generate_signals(self, candles: Sequence[Candle]) -> list[Signal | None]:
+        signals: list[Signal | None] = [None] * len(candles)
         for i in range(3, len(candles)):
             if candles[i].close > candles[i - 1].close > candles[i - 2].close:
                 signals[i] = "LONG"
@@ -313,6 +319,9 @@ src/zola_fx/
 └── cli.py           # argparse CLI
 tests/               # pytest unit & CLI integration suite
 examples/            # Synthetic CSV/JSON sample logs & H4 candles
+CONTRIBUTING.md      # Development setup & PR guidelines
+CHANGELOG.md         # Release history
+.github/             # Issue templates (bug report & feature request)
 ```
 
 *(The repository also contains an unrelated standalone PWA under `kidase/`.)*
@@ -324,6 +333,12 @@ pytest
 pytest --cov=zola_fx --cov-report=term-missing
 ruff check src tests
 ```
+
+## Contributing & releases
+
+- See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, code conventions, and pull request instructions.
+- See [CHANGELOG.md](CHANGELOG.md) for version history and release notes.
+- Report bugs or suggest features via [GitHub Issues](https://github.com/zolaSketch/Zola-fx-pro/issues).
 
 ## Disclaimer
 

@@ -53,6 +53,7 @@ zola-fx = "zola_fx.cli:main"
 [project.urls]
 Homepage = "https://github.com/zolaSketch/Zola-fx-pro"
 Repository = "https://github.com/zolaSketch/Zola-fx-pro"
+Changelog = "https://github.com/zolaSketch/Zola-fx-pro/blob/main/CHANGELOG.md"
 Issues = "https://github.com/zolaSketch/Zola-fx-pro/issues"
 
 [tool.setuptools]
