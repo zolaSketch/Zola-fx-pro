@@ -1,0 +1,58 @@
+[build-system]
+requires = ["setuptools>=77.0.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zack-pilot"
+version = "1.0.0"
+description = "Zack Pilot — open-source, bring-your-own-key, live-stream computer-use agent for Windows"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "Zack Pilot contributors" }]
+# Core needs NO third-party packages: capture (ctypes GDI on Windows),
+# PNG, HTTP/SSE and Credential Manager are all stdlib. Extras are optional.
+dependencies = []
+
+[project.optional-dependencies]
+# Faster/better capture + JPEG on every OS, tray icon support.
+vision = ["Pillow>=10", "mss>=9"]
+tray = ["pystray>=0.19", "Pillow>=10"]
+# Exact element targeting (UI Automation) on Windows.
+uia = ["uiautomation>=2; sys_platform == 'win32'"]
+# Native Gemini Live continuous video.
+live = ["websockets>=12"]
+# Offline streaming speech-to-text (optional; browser speech works with no install).
+voice = ["faster-whisper>=1", "sounddevice>=0.4"]
+dev = ["pytest>=7.4"]
+
+[project.scripts]
+zack-pilot = "zack_pilot.app:main"
+
+[project.urls]
+Homepage = "https://github.com/zolaSketch/Zola-fx-pro"
+Repository = "https://github.com/zolaSketch/Zola-fx-pro"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+zack_pilot = ["py.typed"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "UP", "B", "SIM"]
+# E501: long SSE fixture lines in tests / banner strings; E702: compact
+# thread-start idioms in a few spots. Everything else is enforced.
+ignore = ["E501", "E702"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra -q"

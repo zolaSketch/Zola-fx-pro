@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zack Pilot — live computer-use agent</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <div class="logo">✈️</div>
+  <div>
+    <h1>Zack Pilot</h1>
+    <p class="sub">Live-stream computer use for Windows · bring your own key · <span id="backend"></span></p>
+  </div>
+  <span id="runStatus" class="pill idle">idle</span>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Give it a task</h2>
+    <div class="row">
+      <input id="taskInput" type="text" placeholder='e.g. Open Notepad and type hello' autocomplete="off">
+      <button id="micBtn" title="Push to talk (browser speech)">🎤 Talk</button>
+      <button id="runBtn" class="primary">▶ Run live</button>
+      <button id="stopBtn" class="danger">■ STOP</button>
+    </div>
+    <p class="hint">Talk or type — Zack Pilot starts with reversible first steps while you are still
+      speaking. Press <b>Esc twice</b>, move your mouse, or STOP to take control.
+      It always asks before sending, paying, deleting or installing.</p>
+    <p id="partialLine" class="partial"></p>
+    <label class="check"><input type="checkbox" id="screenshotMode"> Use old screenshot-loop mode (slower — for comparison)</label>
+  </section>
+
+  <section class="card">
+    <h2>What it is doing <span class="muted">(live overlay feed)</span></h2>
+    <div id="feed" class="feed"></div>
+    <img id="liveFrame" alt="Latest screen frame from Zack Pilot" hidden>
+  </section>
+
+  <section class="card">
+    <h2>Benchmark: screenshot-loop vs live</h2>
+    <p class="hint">Runs the same task both ways and prints the <b>measured</b> speed ratio.
+       With a real key it measures your real provider; on “simulated” it models latency (labelled).</p>
+    <div class="row">
+      <input id="benchTask" type="text" value="Open Notepad and type hello">
+      <select id="benchProvider">
+        <option value="simulated">Simulated (offline)</option>
+        <option value="current">My saved provider</option>
+      </select>
+      <input id="benchLatency" type="number" value="900" min="50" max="10000" title="Simulated ms per model request">
+      <button id="benchBtn">Run benchmark</button>
+    </div>
+    <pre id="benchOut"></pre>
+  </section>
+
+  <section class="card">
+    <h2>Settings</h2>
+    <div class="grid">
+      <label>AI provider
+        <select id="providerSel">
+          <option value="openai">OpenAI</option>
+          <option value="anthropic">Anthropic (Claude)</option>
+          <option value="google">Google Gemini</option>
+          <option value="openrouter">OpenRouter</option>
+          <option value="ollama">Ollama (local)</option>
+          <option value="lmstudio">LM Studio (local)</option>
+          <option value="opencode">OpenCode bridge (reuse its keys)</option>
+          <option value="simulated">Simulated (demo/benchmark)</option>
+        </select>
+      </label>
+      <label>Fast model (actor) <input id="actorModel" type="text" placeholder="e.g. gpt-4o-mini"></label>
+      <label>Smart model (planner) <input id="plannerModel" type="text" placeholder="e.g. gpt-4o"></label>
+      <label>Custom server URL (local models) <input id="baseUrl" type="text" placeholder="http://127.0.0.1:11434/v1"></label>
+      <label>Frames per second <input id="fps" type="number" min="5" max="30"></label>
+      <label>Cursor speed <input id="mouseSpeed" type="number" step="0.25" min="0.25" max="4"></label>
+      <label>Blocked apps (comma list) <input id="denyApps" type="text" placeholder="e.g. banking-app"></label>
+      <label>Only these apps (comma list, blank = all) <input id="allowApps" type="text"></label>
+    </div>
+    <label class="check"><input type="checkbox" id="confirmHigh"> Ask me before sending / paying / deleting / installing</label>
+    <label class="check"><input type="checkbox" id="speculative"> Start reversible steps while I am still talking</label>
+    <button id="saveSettings" class="primary">Save settings</button>
+    <span id="savedMsg" class="ok"></span>
+
+    <hr>
+    <h3>API key</h3>
+    <p class="hint">Paste your key for the selected provider. It is saved in
+      <b>Windows Credential Manager</b> — never in a settings file, never shown again.
+      Keys present: <span id="keysPresent">…</span></p>
+    <div class="row">
+      <input id="keyInput" type="password" placeholder="Paste key here (sk-…, AIza…, …)" autocomplete="off">
+      <button id="saveKey" class="primary">Save key</button>
+      <button id="deleteKey">Forget key</button>
+    </div>
+    <p id="keyMsg" class="ok"></p>
+    <button id="doctorBtn">Run doctor (check capture, audio, provider)</button>
+    <pre id="doctorOut"></pre>
+  </section>
+</main>
+
+<div id="confirmModal" class="modal" hidden>
+  <div class="modal-box">
+    <h3>⚠️ Zack Pilot is about to do something important</h3>
+    <p id="confirmAction"></p>
+    <p id="confirmReasons" class="muted"></p>
+    <div class="row">
+      <button id="confirmYes" class="danger">Yes, do it</button>
+      <button id="confirmNo" class="primary">No, stop that step</button>
+    </div>
+  </div>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

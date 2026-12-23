@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+dist/
+build/
+*.egg-info/
+credentials.dev.json
+settings.json
+layout_cache.json
+rust-tauri/target/
+rust-tauri/binaries/
+*.msi
+*.zip

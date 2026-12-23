@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Zack Pilot overlay</title>
+<link rel="stylesheet" href="/static/style.css"></head>
+<body class="overlay">
+<div id="overlayFeed">Zack Pilot overlay — waiting for actions…</div>
+<script>
+(function(){
+  let since = 0;
+  async function poll(){
+    try {
+      const r = await fetch('/api/events?since=' + since);
+      const d = await r.json();
+      since = d.total;
+      const box = document.getElementById('overlayFeed');
+      for (const ev of d.events) {
+        const div = document.createElement('div');
+        div.className = 'ev ' + (ev.kind || '');
+        div.textContent = (ev.action || ev.reason || ev.line || ev.kind || '');
+        if (div.textContent) { box.appendChild(div); }
+      }
+      while (box.children.length > 5) box.removeChild(box.firstChild);
+    } catch(e) { /* server down; retry */ }
+    setTimeout(poll, 800);
+  }
+  poll();
+})();
+</script>
+</body></html>
