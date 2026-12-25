@@ -56,8 +56,8 @@ profit meter shows $/hour on accepted work only.
 resources blocked; navigation waits for `domcontentloaded`, not `load`;
 smart wait instead of sleeps. Every speed-affecting setting is listed in
 `USER_GUIDE.md`. Measured (sandbox, 2 cores, localhost): Step-1 baseline
-0.1309 s/task → final 0.0545 s/task at ×5 parallel (1101 tasks/min);
-latency-bound scaling ×3.47; cache-hit repeats ~3 ms.
+0.1309 s/task → final 0.0564 s/task at ×5 parallel (1064 tasks/min);
+latency-bound scaling ×3.45; cache-hit repeats ~3 ms.
 
 **Still slow / fragile (honest list).** Navigation is the floor on real
 sites (network-bound; parallelism is the lever). Snapshot costs ~6 ms

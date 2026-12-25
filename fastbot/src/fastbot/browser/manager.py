@@ -158,6 +158,24 @@ class PageSession:
         except Exception:
             return time.perf_counter() - started
 
+    async def wait_for_form_control(self, timeout_ms: int = 2000) -> float:
+        """Smart wait (real-world fix): block until the first VISIBLE form
+        control exists. JS-rendered pages often show header/nav elements
+        at DOMContentLoaded but render the actual form hundreds of ms
+        later; without this wait the planner burns a whole model round
+        on an incomplete page. Event-driven (wait_for_selector), never
+        a fixed sleep; on timeout returns the elapsed seconds anyway."""
+        started = time.perf_counter()
+        try:
+            await self.page.wait_for_selector(
+                "input:not([type=hidden]):not([disabled]), "
+                "textarea:not([disabled]), select:not([disabled])",
+                state="visible", timeout=timeout_ms,
+            )
+        except Exception:
+            pass
+        return time.perf_counter() - started
+
     async def focus_first_empty_field(self) -> str | None:
         """Speculative execution helper (Step 7): focus the first empty
         visible field and return its label/id — one evaluate, ~ms, run

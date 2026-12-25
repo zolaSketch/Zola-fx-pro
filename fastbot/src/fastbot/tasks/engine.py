@@ -839,17 +839,36 @@ class TaskEngine:
                 except Exception:
                     pass
 
-            if (self.settings.smart_wait_enabled and not snapshot.elements
-                    and round_idx == 0 and checkpoint is None
-                    and any(a.kind != "extract"
-                            for a in DeterministicLocalPlanner.parse(instruction))):
-                # Smart wait: the page may still be rendering its form —
-                # wait for the exact first-interactive event, never a sleep.
-                waited = await session.wait_for_first_interactive()
-                timing.smart_wait_seconds += waited
-                if waited:
-                    snapshot = await session.snapshot()
-                    timing.snapshot_seconds += snapshot.snapshot_seconds
+            if (self.settings.smart_wait_enabled and round_idx == 0
+                    and checkpoint is None):
+                _parsed0 = DeterministicLocalPlanner.parse(instruction)
+                if any(a.kind != "extract" for a in _parsed0):
+                    # Form-wait only when the FIRST step needs a field, the
+                    # page shows elements but no field yet, and this is not
+                    # an email-driven task (those get their page from the
+                    # mailbox step below — waiting here would just burn
+                    # seconds on funnel/landing pages whose form is on the
+                    # NEXT page).
+                    _first_kind0 = _parsed0[0].kind if _parsed0 else ""
+                    _needs_form0 = (_first_kind0 in ("fill", "select", "check", "uncheck")
+                                    and "email" not in instruction.lower())
+                    _has_form0 = any(
+                        el.kind in ("text-input", "textarea", "select", "checkbox", "radio")
+                        for el in snapshot.elements)
+                    if not snapshot.elements or (_needs_form0 and not _has_form0):
+                        # Smart wait: the page may still be rendering its
+                        # form — wait for the exact element event, never a
+                        # sleep. Pages already showing a field cost
+                        # nothing; JS-rendered forms (header present, form
+                        # late) no longer waste a whole model round.
+                        if snapshot.elements and _needs_form0 and not _has_form0:
+                            waited = await session.wait_for_form_control(timeout_ms=2000)
+                        else:
+                            waited = await session.wait_for_first_interactive()
+                        timing.smart_wait_seconds += waited
+                        if waited:
+                            snapshot = await session.snapshot()
+                            timing.snapshot_seconds += snapshot.snapshot_seconds
 
             guard = snapshot_guard(snapshot, acked)
             if guard:

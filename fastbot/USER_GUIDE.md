@@ -126,6 +126,17 @@ running.
 - In dev runs (`python -m fastbot.ui` from the repo) the same files live in
   `fastbot/data/`.
 
+## Running on the real internet (10-task live test)
+
+For step-by-step setup — AI API key (desktop vault or env vars), a spare
+read-only Gmail test account, building `FASTBOT-Setup.exe` on Windows,
+and a scripted run of 10 real tasks on automation-friendly test sites
+(per-task wall/model seconds, calls, cost, success) — follow
+[`REAL_WORLD_GUIDE.md`](REAL_WORLD_GUIDE.md) and run
+`python benchmark/run_real_tasks.py` on your own machine. The Step-9
+benchmark numbers are localhost-only; the real run is where the honest
+internet numbers live.
+
 ## Troubleshooting
 
 - **Task stuck red:** press *Jump to browser*, do the human step, it resumes.

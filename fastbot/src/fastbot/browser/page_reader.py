@@ -98,7 +98,14 @@ SNAPSHOT_JS = r"""
     return null;
   };
   const selector = 'a[href],button,input,select,textarea,[role="button"],[role="textbox"],[role="checkbox"],[role="combobox"],[role="radio"],[role="link"]';
-  const nodes = Array.from(document.querySelectorAll(selector)).filter(visible).slice(0, 400);
+  // Lazy: stop checking visibility once we have 400 — on huge real
+  // pages the old filter() ran checkVisibility on EVERY match first.
+  const nodes = [];
+  for (const el of document.querySelectorAll(selector)) {
+    if (!visible(el)) continue;
+    nodes.push(el);
+    if (nodes.length >= 400) break;
+  }
   const elements = nodes.map((el, i) => {
     const id = String(i + 1);
     el.setAttribute('data-fastbot-id', id);
@@ -122,7 +129,15 @@ SNAPSHOT_JS = r"""
   const frameSrcs = Array.from(document.querySelectorAll('iframe')).map(f => f.src || '');
   if (frameSrcs.some(s => /recaptcha|hcaptcha|turnstile|challenges\.cloudflare/i.test(s))) signals.push('captcha-iframe');
   if (document.querySelector('[data-sitekey], [class*="g-recaptcha" i], [class*="h-captcha" i], [id*="captcha" i], [class*="captcha" i]')) signals.push('captcha-widget');
-  const low = document.body ? document.body.textContent.toLowerCase() : '';
+  // Phrase scan over the excerpt plus headings / captcha-ish elements
+  // only — the old code built + lowercased the ENTIRE body text
+  // (megabytes on real pages) inside every snapshot.
+  let signalText = bodyText;
+  try {
+    const heads = document.querySelectorAll('h1, h2, h3, [class*="captcha" i], [id*="captcha" i], [data-sitekey], [class*="robot" i]');
+    for (const h of heads) { signalText += ' ' + (h.textContent || ''); if (signalText.length > 10000) break; }
+  } catch (e) {}
+  const low = signalText.toLowerCase();
   const phrases = ["i'm not a robot", "i am not a robot", "verify you are human", "verify you're human", "are you a robot", "human verification", "complete the captcha", "security check"];
   for (const ph of phrases) { if (low.includes(ph)) { signals.push('captcha-text'); break; } }
   return {title: document.title || '', text: bodyText.slice(0, 800), elements, signals};

@@ -155,17 +155,29 @@ class BrowserUsePlanner:
 
         async def run_agent(spec: ProviderSpec) -> Plan:
             model_str = spec.model_for(decision.tier) or self.model
-            agent_kwargs = dict(task=task, llm=self._build_llm(spec, model_str), browser=self._get_browser())
+            # Text-only (real-world fix): Browser Use defaults to sending
+            # a screenshot to the model EVERY step — slower, pricier, and
+            # screenshots can reveal typed vault values. FASTBOT reads
+            # pages as text by design, so vision stays off.
+            agent_kwargs = dict(task=task, llm=self._build_llm(spec, model_str),
+                                browser=self._get_browser(), use_vision=False)
             if sensitive_data:
                 agent_kwargs["sensitive_data"] = sensitive_data
             try:
                 agent = Agent(**agent_kwargs)
             except TypeError:
                 agent_kwargs.pop("sensitive_data", None)
+                agent_kwargs.pop("use_vision", None)
                 agent = Agent(**agent_kwargs)
             agent_history = await agent.run(max_steps=10)
             result = _final_result_text(agent_history)
-            return Plan(actions=[], direct_result=result or None, model_calls=1)
+            # Honest counting: the Agent loop makes one model call per
+            # internal step — report the real number, not 1.
+            try:
+                calls = max(1, int(agent_history.number_of_steps()))
+            except Exception:
+                calls = 1
+            return Plan(actions=[], direct_result=result or None, model_calls=calls)
 
         return await call_with_rate_retry(
             run_agent,
@@ -183,7 +195,8 @@ class BrowserUsePlanner:
         spec = self.pool.next_provider(self.limiter)
         model_str = spec.model_for("cheap") or self.model
         await self.limiter.acquire(spec.name)
-        agent = Agent(task=prompt, llm=self._build_llm(spec, model_str), browser=self._get_browser())
+        agent = Agent(task=prompt, llm=self._build_llm(spec, model_str),
+                      browser=self._get_browser(), use_vision=False)
         history = await agent.run(max_steps=1)
         return _final_result_text(history)
 

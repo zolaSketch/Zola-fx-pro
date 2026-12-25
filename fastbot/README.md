@@ -510,10 +510,29 @@ Final integration benchmark (`benchmark/run_final_benchmark.py`):
 50/50 parallel**, codes **12/12**, links **4/4**, decoy code typed
 nowhere, mail sent by app: **0**, quality global **50 accepted / 0
 rejected / score 1.0** (per-type table printed by the benchmark).
-Parallel ×5: **0.0545 s/task, 1101.9 tasks/min** vs Step-1 458.4/min
-(**x2.40**; latency-bound diagnostic x3.47). Sequential wall (478/min)
+Parallel ×5: **0.0564 s/task, 1064.4 tasks/min** vs Step-1 458.4/min
+(**x2.32**; latency-bound diagnostic x3.45). Sequential wall (450/min)
 includes simulated mail-arrival latency on the 8 email tasks. One-page
 app summary: `SUMMARY.md`. Full suite: **79 tests passing (3 skipped)**.
+
+## Real-world runs (after Step 9)
+
+`REAL_WORLD_GUIDE.md` walks through, in plain language: adding a cloud
+AI key (desktop vault or `FASTBOT_MODEL_PROVIDER=browseruse` + provider
+env vars), connecting a spare read-only Gmail test account
+(`credentials.json` + OAuth consent screen), building the Windows
+installer on Windows (`packaging/build_windows.bat`), and running
+`benchmark/run_real_tasks.py` — 10 live tasks on automation-practice
+test sites printing per-task wall/model seconds, calls, cost and
+success into `results_real.json` for comparison against the Step-9
+localhost numbers. Three real-world slowdowns found by inspection and
+fixed with locally measured A/Bs: JS-rendered forms no longer waste a
+model round (form-control smart-wait; localhost delayed-form test:
+failed/4 rounds → done/1 round), snapshots stop visibility checks at
+400 and no longer build+lowercase the whole body text for captcha
+phrases (28.1→26.4 ms median on a 3000-button page), and the Browser
+Use planner now runs text-only (`use_vision=False` — no screenshot per
+step) with honest internal step counting via `number_of_steps()`.
 
 ## Layout
 
