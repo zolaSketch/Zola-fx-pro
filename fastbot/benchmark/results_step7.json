@@ -1,0 +1,127 @@
+{
+  "smart_wait_on": {
+    "status": "done",
+    "wall_s": 1.572,
+    "waited_s": 0.836,
+    "output_ok": true
+  },
+  "smart_wait_off": {
+    "status": "failed",
+    "wall_s": 0.817,
+    "note": "no fixed sleeps are burned either way"
+  },
+  "speculative": {
+    "status": "done",
+    "speculative_actions": 1,
+    "focused_during_model_wait": "name"
+  },
+  "self_healing": {
+    "status": "done",
+    "output_ok": true,
+    "heal_attempts": 1,
+    "strategies": [
+      "replay_failed\u2192replan+update_script"
+    ],
+    "script_version": 2,
+    "was_version": 1,
+    "quality_s": 0.0001,
+    "checkpoint_s": 0.0001
+  },
+  "quality_gate": {
+    "generic_status": "waiting_human",
+    "generic_reasons": [
+      "generic: 'Comment' answer looks like a placeholder"
+    ],
+    "generic_quality_s": 0.0,
+    "submitted_while_blocked": 0,
+    "good_status": "done",
+    "good_verdict": "pass",
+    "total_comment_submits": 2
+  },
+  "crash_recovery": {
+    "checkpointed": true,
+    "resumed_output_ok": true,
+    "page1_loads": 1,
+    "checkpoint_resume_url": "http://127.0.0.1:34621/two2"
+  },
+  "local_fallback": {
+    "status": "done",
+    "used": true,
+    "fallbacks": 1,
+    "primary_error": "RuntimeError: API unreachable (simulated outage)"
+  },
+  "profit_totals": {
+    "tasks": 6,
+    "accepted": 6,
+    "rejected": 0,
+    "revenue": 0.03,
+    "ai_cost": 0.0,
+    "profit": 0.03,
+    "seconds_accepted": 1.3932474529999581,
+    "profit_per_hour_usd": 77.5167
+  },
+  "profit_types": 2,
+  "daily_report": {
+    "date": "2026-12-25",
+    "finished": 6,
+    "failed": 1,
+    "waiting_for_user": 1,
+    "avg_speed_s": 0.2322,
+    "ai_spend_usd": 0.0,
+    "ai_spend_today_usd": 0.0,
+    "model_calls": 9,
+    "accepted": 6,
+    "rejected": 0,
+    "sites": 1,
+    "slowest_steps_avg_s": {
+      "nav_s": 0.0274,
+      "snap_s": 0.0108,
+      "model_s": 0.0385,
+      "action_s": 0.0068,
+      "paused_s": 0.0,
+      "smart_wait_s": 0.1045,
+      "quality_s": 0.0001,
+      "checkpoint_s": 0.0003
+    },
+    "slowest_tasks": [
+      {
+        "task_id": "0837e4db",
+        "url": "http://127.0.0.1:34621/delayed",
+        "status": "done",
+        "total_s": 0.912
+      },
+      {
+        "task_id": "bbfd60ee",
+        "url": "http://127.0.0.1:34621/form",
+        "status": "done",
+        "total_s": 0.359
+      },
+      {
+        "task_id": "6e55c426",
+        "url": "http://127.0.0.1:34621/delayed",
+        "status": "failed",
+        "total_s": 0.106
+      },
+      {
+        "task_id": "1dd63a35",
+        "url": "http://127.0.0.1:34621/form",
+        "status": "done",
+        "total_s": 0.06
+      },
+      {
+        "task_id": "297353e1",
+        "url": "http://127.0.0.1:34621/ariaonly",
+        "status": "done",
+        "total_s": 0.044
+      }
+    ],
+    "heal_attempts": 5,
+    "local_fallback_tasks": 1
+  },
+  "quality_global": {
+    "accepted": 6,
+    "rejected": 0,
+    "score": 1.0
+  },
+  "sites_seen": 1
+}

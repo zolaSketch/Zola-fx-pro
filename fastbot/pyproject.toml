@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=77.0.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fastbot"
+version = "0.1.0"
+description = "FASTBOT — fast, autonomous browser automation for tiny paid microtasks (Step 1: engine foundation)."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+# Pinned to the exact versions the Step-1 benchmark was measured with.
+# Browser Use changed its API at 1.0 (Browser/Agent); bump deliberately.
+dependencies = [
+    "playwright==1.66.1",
+    "browser-use==1.0.12",
+    # Step 5 vault: AES-256-GCM + PBKDF2 from the cryptography library.
+    "cryptography==51.0.1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.4"]
+# Desktop UI (Step 5 vault screen): pip install -e ".[ui]"
+ui = ["PySide6-Essentials==6.12.1"]
+
+[project.scripts]
+fastbot = "fastbot.ui.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["fastbot*"]

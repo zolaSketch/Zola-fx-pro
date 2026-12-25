@@ -1,0 +1,10 @@
+.venv/
+.browsers/
+__pycache__/
+*.pyc
+data/
+patterns/
+*.egg-info/
+
+# Step-3 benchmark cache database (regenerated each run)
+benchmark/cache_bench.db*

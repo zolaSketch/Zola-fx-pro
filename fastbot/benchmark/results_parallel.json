@@ -1,0 +1,45 @@
+{
+  "summary": {
+    "tasks": 50,
+    "verified_correct": 50,
+    "total_wall_seconds": 1.1968,
+    "avg_active_seconds_per_task": 0.0998,
+    "tasks_per_minute_parallel": 2506.7,
+    "sequential_avg_seconds": 0.0293,
+    "tasks_per_minute_sequential": 2049.1,
+    "parallelism_ratio": 1.22,
+    "cost_per_task_usd": 0.0,
+    "avg_model_calls": 1.0,
+    "peak_concurrent": 5,
+    "max_concurrent": 5,
+    "latency_phase_ratio": 4.16,
+    "latency_sequential_avg_seconds": 0.4377,
+    "latency_parallel_wall_seconds": 2.6278,
+    "localhost_ratio_note": "2-core sandbox: Chromium CPU per navigation saturates both cores (scaling plateau at 2 workers measured); ratio scales with cores / latency share on real hosts"
+  },
+  "queue_stats": {
+    "submitted": 50,
+    "completed": 50,
+    "failed": 0,
+    "paused": 0,
+    "resumed": 0,
+    "peak_concurrent": 5,
+    "max_concurrent": 5,
+    "active": 0,
+    "queued": 0,
+    "waiting_human": 0,
+    "pooled_idle_sessions": 5,
+    "browser_sessions_created": 6
+  },
+  "human_checks": {
+    "captcha parked while others finished": true,
+    "captcha resumed and completed": true
+  },
+  "environment": {
+    "python": "3.11.2",
+    "playwright": "1.66.1",
+    "browser_use": "1.0.12",
+    "pages_served_from": "127.0.0.1 (no Internet latency)",
+    "model_planner": "deterministic-local (provider limiter/router unit-tested with fakes)"
+  }
+}

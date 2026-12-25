@@ -1,0 +1,5 @@
+# FASTBOT Step-1 runtime deps (exact versions the benchmark was measured with).
+playwright==1.66.1
+browser-use==1.0.12
+cryptography==51.0.1
+# UI only (Step 5 vault screen, needs desktop Qt libs): PySide6-Essentials==6.12.1

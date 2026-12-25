@@ -1,0 +1,187 @@
+{
+  "summary": {
+    "first_run_seconds": 0.0441,
+    "warm_replay_avg_seconds": 0.0046,
+    "warm_replay_fraction_of_first": 0.105,
+    "warm_replay_speedup": 9.6,
+    "runs_2_to_10_model_calls": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "cold_replay_seconds": 0.0457,
+    "cold_replay_model_calls": 0,
+    "page_change_outcome": "replay_failed_fallback",
+    "page_change_model_calls": 1,
+    "fixed_version": 2,
+    "after_fix_model_calls": 0,
+    "all_verified": true
+  },
+  "checks": {
+    "all runs verified": true,
+    "runs 2-10 zero model calls": true,
+    "warm replay < 50% of first run": true,
+    "cold replay zero model calls": true,
+    "page change fell back to model": true,
+    "fixed script saved as v2": true,
+    "after-fix run zero model calls": true
+  },
+  "runs": [
+    {
+      "run": "A1",
+      "phase": "repeat-x10",
+      "status": "done",
+      "expect_ok": true,
+      "seconds": 0.0441,
+      "model_calls": 1,
+      "cache_outcome": "learned",
+      "pattern_version": 1,
+      "error": null
+    },
+    {
+      "run": "A2",
+      "phase": "repeat-x10",
+      "status": "done",
+      "expect_ok": true,
+      "seconds": 0.0057,
+      "model_calls": 0,
+      "cache_outcome": "hit",
+      "pattern_version": 1,
+      "error": null
+    },
+    {
+      "run": "A3",
+      "phase": "repeat-x10",
+      "status": "done",
+      "expect_ok": true,
+      "seconds": 0.0039,
+      "model_calls": 0,
+      "cache_outcome": "hit",
+      "pattern_version": 1,
+      "error": null
+    },
+    {
+      "run": "A4",
+      "phase": "repeat-x10",
+      "status": "done",
+      "expect_ok": true,
+      "seconds": 0.005,
+      "model_calls": 0,
+      "cache_outcome": "hit",
+      "pattern_version": 1,
+      "error": null
+    },
+    {
+      "run": "A5",
+      "phase": "repeat-x10",
+      "status": "done",
+      "expect_ok": true,
+      "seconds": 0.0047,
+      "model_calls": 0,
+      "cache_outcome": "hit",
+      "pattern_version": 1,
+      "error": null
+    },
+    {
+      "run": "A6",
+      "phase": "repeat-x10",
+      "status": "done",
+      "expect_ok": true,
+      "seconds": 0.0044,
+      "model_calls": 0,
+      "cache_outcome": "hit",
+      "pattern_version": 1,
+      "error": null
+    },
+    {
+      "run": "A7",
+      "phase": "repeat-x10",
+      "status": "done",
+      "expect_ok": true,
+      "seconds": 0.0043,
+      "model_calls": 0,
+      "cache_outcome": "hit",
+      "pattern_version": 1,
+      "error": null
+    },
+    {
+      "run": "A8",
+      "phase": "repeat-x10",
+      "status": "done",
+      "expect_ok": true,
+      "seconds": 0.0044,
+      "model_calls": 0,
+      "cache_outcome": "hit",
+      "pattern_version": 1,
+      "error": null
+    },
+    {
+      "run": "A9",
+      "phase": "repeat-x10",
+      "status": "done",
+      "expect_ok": true,
+      "seconds": 0.005,
+      "model_calls": 0,
+      "cache_outcome": "hit",
+      "pattern_version": 1,
+      "error": null
+    },
+    {
+      "run": "A10",
+      "phase": "repeat-x10",
+      "status": "done",
+      "expect_ok": true,
+      "seconds": 0.0041,
+      "model_calls": 0,
+      "cache_outcome": "hit",
+      "pattern_version": 1,
+      "error": null
+    },
+    {
+      "run": "B1-cold-replay",
+      "phase": "cold-replay",
+      "status": "done",
+      "expect_ok": true,
+      "seconds": 0.0457,
+      "model_calls": 0,
+      "cache_outcome": "hit",
+      "pattern_version": 1,
+      "error": null
+    },
+    {
+      "run": "C1-page-changed",
+      "phase": "fallback-fix",
+      "status": "done",
+      "expect_ok": true,
+      "seconds": 0.0527,
+      "model_calls": 1,
+      "cache_outcome": "replay_failed_fallback",
+      "pattern_version": 2,
+      "error": null
+    },
+    {
+      "run": "D1-after-fix",
+      "phase": "after-fix",
+      "status": "done",
+      "expect_ok": true,
+      "seconds": 0.0052,
+      "model_calls": 0,
+      "cache_outcome": "hit",
+      "pattern_version": 2,
+      "error": null
+    }
+  ],
+  "environment": {
+    "python": "3.11.2",
+    "playwright": "1.66.1",
+    "browser_use": "1.0.12",
+    "cache_db": "/home/user/Zola-fx-pro/fastbot/benchmark/cache_bench.db",
+    "pages_served_from": "127.0.0.1 (no Internet latency)"
+  }
+}
