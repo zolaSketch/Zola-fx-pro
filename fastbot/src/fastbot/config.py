@@ -113,6 +113,14 @@ class Settings:
     ntfy_topic: str | None = field(default=None, repr=False)
     push_telegram_chat_id: str | None = None
     telegram_bot_token: str | None = field(default=None, repr=False)
+    # Step 9 Gmail (read-only): codes/links for waiting tasks + client
+    # drafts. Inactive until the user connects (tokens live in the vault).
+    gmail_enabled: bool = True
+    gmail_code_wait_timeout_s: float = 90.0   # max wait for a code/link mail
+    gmail_poll_active_s: float = 5.0          # history poll while tasks wait
+    gmail_poll_idle_s: float = 60.0           # history poll when idle
+    gmail_push_topic: str | None = None       # Pub/Sub topic for push (optional)
+    gmail_client_secrets_path: str | None = None  # None -> <data>/gmail_credentials.json
     # Step 7 advanced features — every one is switchable. Anything that
     # could slow tasks can be turned off; safety guards (captcha/money)
     # are NOT switchable: the app always stops and asks the user.
@@ -198,6 +206,12 @@ class Settings:
             ntfy_topic=os.environ.get("FASTBOT_PUSH_NTFY_TOPIC") or None,
             push_telegram_chat_id=os.environ.get("FASTBOT_PUSH_TELEGRAM_CHAT_ID") or None,
             telegram_bot_token=os.environ.get("FASTBOT_TELEGRAM_BOT_TOKEN") or None,
+            gmail_enabled=os.environ.get("FASTBOT_GMAIL", "1") != "0",
+            gmail_code_wait_timeout_s=float(os.environ.get("FASTBOT_GMAIL_WAIT_TIMEOUT_S", "90") or 90),
+            gmail_poll_active_s=float(os.environ.get("FASTBOT_GMAIL_POLL_ACTIVE_S", "5") or 5),
+            gmail_poll_idle_s=float(os.environ.get("FASTBOT_GMAIL_POLL_IDLE_S", "60") or 60),
+            gmail_push_topic=os.environ.get("FASTBOT_GMAIL_PUSH_TOPIC") or None,
+            gmail_client_secrets_path=os.environ.get("FASTBOT_GMAIL_CREDENTIALS") or None,
             self_healing_enabled=os.environ.get("FASTBOT_SELF_HEALING", "1") != "0",
             learning_memory_enabled=os.environ.get("FASTBOT_LEARNING", "1") != "0",
             speculative_execution_enabled=os.environ.get("FASTBOT_SPECULATIVE", "1") != "0",

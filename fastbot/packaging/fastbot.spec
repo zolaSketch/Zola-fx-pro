@@ -26,7 +26,7 @@ hiddenimports = [
     "browser_use",
 ]
 
-for pkg in ("playwright", "browser_use", "PySide6"):
+for pkg in ("playwright", "browser_use", "PySide6", "googleapiclient", "google_auth_oauthlib"):
     try:
         pkg_datas, pkg_binaries, pkg_hidden = collect_all(pkg)
     except Exception as exc:  # pragma: no cover - build-machine dependent

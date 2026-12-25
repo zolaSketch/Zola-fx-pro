@@ -386,7 +386,28 @@ if _QT_AVAILABLE:  # pragma: no cover - needs desktop Qt/libGL (see tests)
             self.crash_combo = _toggle("Crash recovery checkpoints", "crash_recovery_enabled")
             self.profit_combo = _toggle("Profit meter recording", "profit_enabled")
 
+            # Step 9 Gmail (read-only): wait bound + optional push topic.
+            self.gmail_wait_spin = QSpinBox()
+            self.gmail_wait_spin.setRange(5, 600)
+            self.gmail_wait_spin.setSuffix(" s")
+            self.gmail_wait_spin.setValue(int(view.get("gmail_code_wait_timeout_s") or 90))
+            form.addRow("Wait for code/link email", self.gmail_wait_spin)
+            self.gmail_topic_edit = QLineEdit(view.get("gmail_push_topic") or "")
+            self.gmail_topic_edit.setPlaceholderText("projects/<proj>/topics/<topic> (optional)")
+            form.addRow("Gmail push topic", self.gmail_topic_edit)
+
             layout.addLayout(form)
+            self.gmail_status_label = QLabel("Gmail (read-only): …")
+            self.gmail_status_label.setWordWrap(True)
+            layout.addWidget(self.gmail_status_label)
+            gmail_buttons = QHBoxLayout()
+            _connect_btn = QPushButton("Connect Gmail (read-only)")
+            _connect_btn.clicked.connect(lambda _c=False: self.controller.connect_gmail())
+            _disconnect_btn = QPushButton("Disconnect Gmail")
+            _disconnect_btn.clicked.connect(lambda _c=False: self.controller.disconnect_gmail())
+            gmail_buttons.addWidget(_connect_btn)
+            gmail_buttons.addWidget(_disconnect_btn)
+            layout.addLayout(gmail_buttons)
             self.settings_status = QLabel("")
             self.settings_status.setWordWrap(True)
             layout.addWidget(self.settings_status)
@@ -426,6 +447,9 @@ if _QT_AVAILABLE:  # pragma: no cover - needs desktop Qt/libGL (see tests)
                 "local_fallback_enabled": self.fallback_combo.currentIndex() == 0,
                 "crash_recovery_enabled": self.crash_combo.currentIndex() == 0,
                 "profit_enabled": self.profit_combo.currentIndex() == 0,
+                "gmail_enabled": True,
+                "gmail_code_wait_timeout_s": self.gmail_wait_spin.value(),
+                "gmail_push_topic": self.gmail_topic_edit.text().strip() or None,
             }
             secrets = {
                 "api_keys": self.api_keys_edit.text().strip() or None,
@@ -459,6 +483,15 @@ if _QT_AVAILABLE:  # pragma: no cover - needs desktop Qt/libGL (see tests)
             self._refresh_waiting(snapshot.waiting_cards)
             self._refresh_step7(snapshot.stats)
             self._refresh_recovered(snapshot.stats.get("recovered") or [])
+            _gm = snapshot.stats.get("gmail") or {}
+            if getattr(self, "gmail_status_label", None) is not None:
+                if _gm.get("connected"):
+                    _text = f"connected as {_gm.get('email') or 'your account'}"
+                elif _gm.get("error"):
+                    _text = f"error: {_gm['error']}"
+                else:
+                    _text = "not connected"
+                self.gmail_status_label.setText(f"Gmail (read-only): {_text}")
             seen: set[str] = set()
             for state in snapshot.cards:
                 seen.add(state.task_id)
@@ -540,10 +573,16 @@ if _QT_AVAILABLE:  # pragma: no cover - needs desktop Qt/libGL (see tests)
             for state in waiting:
                 row = QWidget()
                 row_layout = QHBoxLayout(row)
-                info = QLabel(
+                _info_text = (
                     f"{state.pause_reason}: {_short(state.pause_detail, 70)}\n"
                     f"{_short(state.url)} · waiting {state.waiting_s:.0f}s"
                 )
+                if getattr(state, "draft_reply", ""):
+                    _info_text += (
+                        "\n✉️ Draft reply (edit + send it yourself — "
+                        "FASTBOT never sends):\n" + _short(state.draft_reply, 400)
+                    )
+                info = QLabel(_info_text)
                 info.setWordWrap(True)
                 focus_button = QPushButton("🎯 Jump to browser window")
                 focus_button.setObjectName("focusButton")

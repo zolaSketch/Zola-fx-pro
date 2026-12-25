@@ -41,6 +41,9 @@ class TaskHandle:
     pause_detail: str = ""
     pause_started_at: float | None = None
     started_at: float | None = None  # first pickup (perf_counter)
+    # Step 9: client-message summary + prepared draft (user edits/sends).
+    email_summary: str = ""
+    draft_reply: str = ""
     done_event: asyncio.Event = field(default_factory=asyncio.Event)
 
     @property
@@ -71,6 +74,38 @@ class TaskQueue:
 
     # -- submission / lifecycle ----------------------------------------------
 
+    def _mailbox(self):
+        return getattr(self.engine, "mailbox", None)
+
+    def _wire_mailbox(self, handle: TaskHandle) -> None:
+        """Step 9: attach the client-message callback + register task
+        meta (site host/time) so incoming mail can be routed. Best
+        effort — never let mail wiring break task submission."""
+        mailbox = self._mailbox()
+        if mailbox is None:
+            return
+        try:
+            mailbox.on_client_message = self._on_client_message
+            from urllib.parse import urlparse
+            mailbox.register_task(handle.task_id, urlparse(handle.url).hostname or "",
+                                  set(), since_ts=time.time())
+        except Exception:
+            pass
+
+    def _on_client_message(self, task_id: str, summary: str, draft: str) -> None:
+        handle = self.handles.get(task_id)
+        if handle is not None:
+            handle.email_summary = summary
+            handle.draft_reply = draft
+
+    def _mailbox_clear(self, task_id: str) -> None:
+        mailbox = self._mailbox()
+        if mailbox is not None:
+            try:
+                mailbox.clear_task(task_id)
+            except Exception:
+                pass
+
     def submit(self, url: str, instruction: str, task_id: str | None = None,
                checkpoint: HumanCheckpoint | None = None) -> TaskHandle:
         """Enqueue a task; ``checkpoint`` (Step 7 crash recovery) resumes
@@ -82,6 +117,7 @@ class TaskQueue:
         handle = TaskHandle(task_id=task_id, url=url, instruction=instruction,
                             timing=timing, checkpoint=checkpoint)
         self.handles[task_id] = handle
+        self._wire_mailbox(handle)
         self.submitted += 1
         self._pending.append(handle)
         if not self._started:
@@ -183,6 +219,8 @@ class TaskQueue:
                 "detail": h.pause_detail,
                 "guard_key": h.pause_key,
                 "waiting_seconds": round(now - h.pause_started_at, 3) if h.pause_started_at else 0.0,
+                "email_summary": h.email_summary,
+                "draft_reply": h.draft_reply,
             }
             for h in self.wait_list.values()
         ]
@@ -305,6 +343,7 @@ class TaskQueue:
             )
             handle.status = "done"
             handle.checkpoint = None
+            self._mailbox_clear(handle.task_id)
             self.completed += 1
             await self._release_handle_session(handle)
         except HumanPause as pause:
@@ -313,6 +352,8 @@ class TaskQueue:
             handle.pause_key = pause.guard_key
             handle.pause_reason = pause.reason
             handle.pause_detail = pause.detail
+            handle.draft_reply = getattr(pause, "draft_reply", "") or handle.draft_reply
+            handle.email_summary = getattr(pause, "email_summary", "") or handle.email_summary
             handle.pause_started_at = time.perf_counter()
             handle.status = "waiting_human"
             timing.status = "waiting_human"
@@ -327,6 +368,7 @@ class TaskQueue:
             timing.status = "failed"
             timing.current_step = "Failed"
             timing.error = f"{type(exc).__name__}: {exc}"
+            self._mailbox_clear(handle.task_id)
             self._finish_timing(handle)
             self.engine.collector.record(timing)
             self.engine._finalize_record(timing)

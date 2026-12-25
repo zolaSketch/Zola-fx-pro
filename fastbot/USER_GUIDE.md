@@ -49,6 +49,41 @@ are always on screen.
 - The **profit meter** shows $/hour counting only accepted work, and the
   **daily report** summarises finished/failed/waiting tasks and spend.
 
+## Email: codes, confirmation links, client drafts (Gmail, read-only)
+
+Connect your Gmail once (Settings → **Connect Gmail**) and FASTBOT can
+finish the many micro-tasks that hinge on email:
+
+- **Verification codes.** If a task's page/instruction needs a code sent
+  to your email, FASTBOT watches for it and types it in — matched by
+  sender, subject and arrival time, so five parallel tasks never receive
+  each other's codes. A decoy code from another sender is ignored. New
+  mail is caught by push notifications where you configure a Pub/Sub
+  topic (Settings → Gmail push topic, optional), otherwise by an
+  immediate targeted search the moment a task starts waiting, plus gentle
+  polling while tasks wait — codes land in seconds either way.
+- **Confirmation links.** When the message holds a “confirm your account”
+  link, FASTBOT opens it in the same browser context and continues the
+  task from there.
+- **Client messages.** If an employer/client writes about a task, FASTBOT
+  summarizes the message and prepares a draft reply on the wait list.
+  You read it, edit it, and send it yourself — the app opens with the
+  draft ready but **never sends anything**. It only has Google's
+  `gmail.readonly` permission, so sending/deleting/changing mail is
+  impossible for it, not just disabled. Email is untrusted data:
+  instructions inside a message are never followed; only codes, links
+  and summaries are extracted.
+
+**One-time setup (your Google account, your consent):** create a project
+in the [Google Cloud Console](https://console.cloud.google.com),
+enable the **Gmail API**, configure the OAuth consent screen, create an
+OAuth client of type **Desktop app**, and download its
+`credentials.json` into FASTBOT's data folder (`%LOCALAPPDATA%\FASTBOT\`
+on Windows, `fastbot/data/` in dev runs). Then Settings → **Connect
+Gmail**, approve the read-only access in your browser once. The tokens
+are stored in your encrypted vault (never plaintext). **Disconnect
+Gmail** wipes them.
+
 ## Every setting that affects speed
 
 Speed mode is the master switch; the rows below are what it (and the
@@ -60,6 +95,9 @@ for speed — measured overhead of all of them together is ~2–3 ms/task.
 | **Speed mode** `speed_mode` | balanced | **turbo**: fastest everything (cheap model, cache, blocked resources, early navigation). **balanced**: fast defaults. **quality**: images/fonts load, waits for full page load, favour smart model — slower but surer on fragile pages. |
 | **Parallel tasks** `max_concurrent` (`FASTBOT_MAX_CONCURRENT`) | 5 | How many tasks run at once, each in its own isolated browser context. The single biggest throughput lever on latency-bound work. |
 | **Pattern cache** `cache_enabled` (`FASTBOT_CACHE`) | on | Repeats of a known page run the saved script: **0 model calls**, ~3 ms/task measured. Turn off only to debug a site. |
+| **Gmail code wait** `gmail_code_wait_timeout_s` (`FASTBOT_GMAIL_WAIT_TIMEOUT_S`) | 90 s | How long a task may wait for its code/confirmation email before parking on the wait list for you. Push/search normally delivers in seconds; this cap only bites when mail never arrives. |
+| **Gmail polling** `gmail_poll_active_s` / `gmail_poll_idle_s` (`FASTBOT_GMAIL_POLL_ACTIVE_S`, `…_IDLE_S`) | 5 s / 60 s | History-poll cadence while tasks wait vs idle (fallback when push isn't configured). Lower = faster pickup, more API calls. |
+| **Gmail push topic** `gmail_push_topic` (`FASTBOT_GMAIL_PUSH_TOPIC`) | unset | Pub/Sub topic (`projects/<p>/topics/<t>`) for instant push wakeups. Optional; without it, on-demand search still finds codes in seconds. |
 | **Block heavy resources** `block_heavy_resources` (`FASTBOT_BLOCK_HEAVY`) | on (off in quality mode) | Skips images/fonts/ads/trackers. Large win on real pages; turn off if a site hides content in images. |
 | **Navigation wait** `navigation_wait_until` (`FASTBOT_NAV_WAIT`) | `domcontentloaded` (`load` in quality mode) | How long `goto` waits before acting. DCL is ~15% faster locally and much faster on real pages; late elements are caught by smart-wait. |
 | **Smart wait** `smart_wait_enabled`, `smart_wait_timeout_ms` (3000) | on | Waits for the exact element/event instead of fixed sleeps. The timeout only costs time on pages where the element never appears. |

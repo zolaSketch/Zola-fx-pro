@@ -471,6 +471,50 @@ speed-affecting setting: `USER_GUIDE.md`.
 
 Full suite after Step-8 changes: **57 tests passing (3 skipped)**.
 
+## Step 9: Gmail connection (read-only) + final integration (done)
+
+Official Gmail API with the single `gmail.readonly` scope — Google makes
+sending/deleting/modifying impossible, and the client classes here
+deliberately expose no send/delete/modify methods at all. The user
+connects once (installed-app OAuth loopback flow); access + refresh
+tokens are stored as one JSON entry inside the encrypted vault (Step 5).
+
+1. **Verification codes** — `gmail/mailbox.py` extracts codes (grouped
+   digits, plain runs, alphanumeric, keyword-anchored both ways; dates/
+   amounts/order numbers rejected) and the engine waits for the matching
+   message, then injects the code engine-side (the model never sees it).
+   Wakeup is push-first (`users.watch` → Pub/Sub → local webhook) with an
+   immediate targeted search + polite history polling as fallback, so
+   codes land in seconds with no fixed polling delay on the happy path.
+2. **Confirmation links** — best-scoring link (verify/confirm/token
+   keywords, site/sender domain) is opened in the task's own browser
+   context and the task continues there.
+3. **Client messages** — matched to a running/waiting task by
+   sender/subject/brand/time; summarized (heuristic, or the cheap model
+   when configured, with the email framed as untrusted data) and a draft
+   reply is parked on the Step-4 wait list for the user to edit and send
+   personally. The app never sends (it cannot).
+4. **No cross-talk** — expectations score sender domain, brand tokens,
+   subject keywords, content presence and a time gate; a message
+   satisfies at most one expectation (consumed set). Decoy codes from
+   other senders are rejected on routing score; stale mail is rejected
+   on time.
+5. **Untrusted content** — mail is data only: extraction + summary.
+   Instructions inside mail are never followed (tested with a hostile
+   "ignore instructions…" body; the draft stays a polite template).
+
+Final integration benchmark (`benchmark/run_final_benchmark.py`):
+50 varied tasks including 6 email-code, 2 confirmation-link (in-context),
+1 client-message (parks with draft, then resumes), 1 captcha
+(waits-for-user, slot frees, resumes) — verified **50/50 sequential and
+50/50 parallel**, codes **12/12**, links **4/4**, decoy code typed
+nowhere, mail sent by app: **0**, quality global **50 accepted / 0
+rejected / score 1.0** (per-type table printed by the benchmark).
+Parallel ×5: **0.0545 s/task, 1101.9 tasks/min** vs Step-1 458.4/min
+(**x2.40**; latency-bound diagnostic x3.47). Sequential wall (478/min)
+includes simulated mail-arrival latency on the 8 email tasks. One-page
+app summary: `SUMMARY.md`. Full suite: **79 tests passing (3 skipped)**.
+
 ## Layout
 
 ```text
@@ -488,6 +532,8 @@ fastbot/
 │   │   ├── browseruse_planner.py  Browser Use Agent planner (LLM-driven)
 │   │   ├── executor.py      Playwright action execution (+ hint replay)
 │   │   └── pattern_cache.py SQLite pattern scripts (Step 3)
+│   ├── gmail/               Step-9 read-only Gmail: client (real+fake),
+│   │                          mailbox router/matcher/watcher, vault auth
 │   ├── tasks/engine.py      TaskEngine.run_task(url, instruction)
 │   ├── tasks/queue.py       5-slot scheduler + human wait list
 │   └── ui/                  Step-6 desktop app (PySide6) + preview server
@@ -503,6 +549,6 @@ fastbot/
 └── tests/test_step1.py … test_step7.py (57 tests)
 ```
 
-All eight steps are complete. Natural next work (not done): notarised/
+All nine steps are complete. Natural next work (not done): notarised/
 signed Windows builds, a real-machine (4+ core) parallel benchmark with a
 cloud model to measure end-to-end $/task, and per-site script auto-expiry.

@@ -38,6 +38,15 @@ from fastbot.agent.checkpoint_store import (
 )
 from fastbot.agent.executor import ActionExecutor
 from fastbot.agent.guardrails import is_money_text, money_click_guard, snapshot_guard
+from fastbot.gmail.mailbox import (
+    Expectation,
+    detect_email_need,
+    extract_brands,
+    extract_codes,
+    extract_links,
+    find_code_field,
+    instruction_needs_email,
+)
 from fastbot.agent.learning import LearningStore, site_of, task_type_of, timing_to_record
 from fastbot.agent.pattern_cache import PatternStore, StoredPattern
 from fastbot.agent.quality import QualityChecker, QualityVerdict, candidate_answer, is_submit_click
@@ -83,12 +92,16 @@ class HumanCheckpoint:
 class HumanPause(Exception):
     """Raised when a task must wait for a human (captcha / money / check)."""
 
-    def __init__(self, guard_key: str, reason: str, detail: str, checkpoint: HumanCheckpoint):
+    def __init__(self, guard_key: str, reason: str, detail: str, checkpoint: HumanCheckpoint,
+                 draft_reply: str = "", email_summary: str = ""):
         super().__init__(f"{reason}: {detail}")
         self.guard_key = guard_key
         self.reason = reason
         self.detail = detail
         self.checkpoint = checkpoint
+        # Step 9: client-message draft parked for the user (never sent).
+        self.draft_reply = draft_reply
+        self.email_summary = email_summary
 
 
 @dataclass
@@ -165,6 +178,7 @@ class TaskEngine:
         vault: Vault | None = None,
         learning_store: LearningStore | None = None,
         checkpoint_store: CheckpointStore | None = None,
+        mailbox=None,
     ) -> None:
         self.settings = settings or Settings.from_env()
         self.collector = collector or MetricsCollector()
@@ -193,6 +207,8 @@ class TaskEngine:
             except Exception:
                 self.checkpoints = None
         self.quality_checker = QualityChecker()
+        # Step 9: Gmail router (codes/links/client drafts) or None.
+        self.mailbox = mailbox
 
     def _default_planner(self) -> Planner:
         if self.settings.model_provider == "browseruse":
@@ -233,6 +249,12 @@ class TaskEngine:
         """Record the outcome into learning memory / profit / daily report
         (and checkpoint-delete on terminal states). Best-effort: recording
         problems never fail a task."""
+        if timing.status in {"done", "failed"} and self.mailbox is not None:
+            # Step 9: a finished task must stop attracting client mail.
+            try:
+                self.mailbox.clear_task(timing.task_id)
+            except Exception:
+                pass
         if self.checkpoints is not None and timing.status in {"done", "failed"}:
             try:
                 self.checkpoints.delete(timing.task_id)
@@ -454,7 +476,10 @@ class TaskEngine:
             raise RuntimeError(
                 f"task type paused (profit/quality guard or user): {task_type_of(url, instruction)}"
             )
-        if self._cache_usable() and checkpoint is None:
+        needs_email = instruction_needs_email(instruction)
+        if needs_email and timing.cache_outcome in {"", "skipped"}:
+            timing.cache_outcome = "skipped_email_task"
+        if self._cache_usable() and checkpoint is None and not needs_email:
             return await self._run_with_cache(url, instruction, timing, session)
         if not self.settings.cache_enabled:
             timing.cache_outcome = "disabled"
@@ -462,7 +487,7 @@ class TaskEngine:
             timing.cache_outcome = "skipped"
         output, stages = await self._run_task_inner(url, instruction, timing, session, checkpoint)
         version: int | None = None
-        if checkpoint is not None and self._cache_usable() and stages:
+        if checkpoint is not None and self._cache_usable() and stages and not needs_email:
             # A resumed task that now succeeds still teaches/updates patterns.
             site_key, path = _site_and_path(url)
             _, version = self._get_store().save(
@@ -650,6 +675,90 @@ class TaskEngine:
                 )
         return matched
 
+    # -- Step 9: email codes/links ---------------------------------------------
+    async def _email_step(self, session, instruction, snapshot, timing, acked,
+                          done_kinds: set, make_checkpoint):
+        """Fetch a verification code or open a confirmation link when the
+        task needs one. Returns ('code', code) / ('link', url) / None.
+        Raises HumanPause on timeout (slot freed by the queue; the user
+        can finish manually and resume). Email content is untrusted:
+        only the extracted code/link strings are ever used."""
+        need = detect_email_need(instruction, snapshot.text, snapshot.elements)
+        if not need:
+            return None
+        from urllib.parse import urlparse as _urlparse
+        host = _urlparse(snapshot.url or "").hostname or _urlparse(timing.url).hostname or ""
+        brands = extract_brands(snapshot.title, snapshot.text, host)
+        timeout = self.settings.gmail_code_wait_timeout_s
+        kinds = ("code", "link") if need == "both" else (need,)
+        for kind in kinds:
+            if kind in done_kinds:
+                continue
+            guard = f"email:{kind}"
+            if guard in acked:  # resumed after a timeout park: user owns it now
+                done_kinds.add(kind)
+                continue
+            if kind == "code" and find_code_field(snapshot.elements) is None:
+                continue  # code field may appear in a later round
+            exp = Expectation(task_id=timing.task_id, kind=kind, site_host=host,
+                              brands=brands, since_ts=time.time())
+            timing.current_step = ("Waiting for email code" if kind == "code"
+                                   else "Waiting for confirmation email")
+            started = time.perf_counter()
+            msg = await self.mailbox.wait_for_match(exp, timeout)
+            timing.email_wait_seconds += time.perf_counter() - started
+            if msg is None:
+                raise HumanPause(
+                    guard,
+                    "email_code_timeout" if kind == "code" else "email_link_timeout",
+                    f"no matching {'code' if kind == 'code' else 'confirmation link'} "
+                    f"email within {timeout:g}s",
+                    make_checkpoint(snapshot.text))
+            if kind == "code":
+                codes = extract_codes(msg.subject, msg.body_text)
+                if not codes:
+                    continue
+                timing.email_code_found = True
+                done_kinds.add("code")
+                return ("code", codes[0])
+            links = extract_links(msg.body_text, host, msg.sender_domain)
+            if not links:
+                raise HumanPause(
+                    guard, "email_link_timeout",
+                    "the matching email contained no usable link",
+                    make_checkpoint(snapshot.text))
+            timing.current_step = "Opening confirmation link"
+            timing.navigation_seconds += await session.goto(links[0])
+            timing.email_link_opened = True
+            done_kinds.add("link")
+            return ("link", links[0])
+        return None
+
+    @staticmethod
+    def _apply_fetched_code(actions, snapshot, code: str):
+        """Engine-side code injection: point any fill targeting the code
+        field at the fetched code (the model never sees the value), or
+        insert the fill right before a submit click if the plan missed it."""
+        field_el = find_code_field(snapshot.elements)
+        if field_el is None:
+            return actions
+        label_norm = _norm_target(field_el.label)
+        out: list = []
+        injected = False
+        for a in actions:
+            if a.kind == "fill" and _norm_target(a.target) == label_norm:
+                a = Action(kind=a.kind, target=a.target, value=code,
+                           element_id=a.element_id or field_el.element_id)
+                injected = True
+            out.append(a)
+        if not injected:
+            submit_idx = next((i for i, a in enumerate(out) if is_submit_click(a)), None)
+            if submit_idx is not None and (field_el.value or "").strip() != code:
+                out.insert(submit_idx, Action(
+                    kind="fill", target=field_el.label, value=code,
+                    element_id=field_el.element_id))
+        return out
+
     async def _run_task_inner(
         self,
         url: str,
@@ -705,11 +814,30 @@ class TaskEngine:
         previous_failed = False
         last_error: Exception | None = None
         snapshot: PageSnapshot | None = None
+        # Step 9 email state: fetched code applied to plans engine-side
+        # (the model never sees it); link openings may extend the loop.
+        fetched_code: str | None = None
+        email_done: set[str] = set()
+        email_extra_rounds = 0
+        meta_registered = False
 
-        for round_idx in range(MAX_PLAN_ROUNDS):
+        round_idx = -1
+        while round_idx < MAX_PLAN_ROUNDS + email_extra_rounds:
+            round_idx += 1
             timing.current_step = "Reading page"
             snapshot = await session.snapshot()
             timing.snapshot_seconds += snapshot.snapshot_seconds
+
+            if self.mailbox is not None and self.settings.gmail_enabled and not meta_registered:
+                meta_registered = True
+                try:
+                    from urllib.parse import urlparse as _urlparse
+                    _host0 = _urlparse(url).hostname or ""
+                    self.mailbox.register_task(
+                        timing.task_id, _host0,
+                        extract_brands(snapshot.title, snapshot.text, _host0))
+                except Exception:
+                    pass
 
             if (self.settings.smart_wait_enabled and not snapshot.elements
                     and round_idx == 0 and checkpoint is None
@@ -732,6 +860,25 @@ class TaskEngine:
                     "money:instruction", "money_movement", instruction,
                     _checkpoint(snapshot.text),
                 )
+
+            if self.mailbox is not None and self.settings.gmail_enabled:
+                _pending_mail = self.mailbox.pop_client_message(timing.task_id)
+                if _pending_mail and "client_message" not in acked:
+                    _summary, _draft = _pending_mail
+                    raise HumanPause(
+                        "client_message", "client_reply_draft", _summary[:200],
+                        _checkpoint(snapshot.text),
+                        draft_reply=_draft, email_summary=_summary)
+                _outcome = await self._email_step(
+                    session, instruction, snapshot, timing, acked,
+                    email_done, _checkpoint)
+                if _outcome is not None:
+                    _kind, _value = _outcome
+                    if _kind == "code":
+                        fetched_code = _value
+                    else:  # link opened in this session: fresh snapshot next round
+                        email_extra_rounds += 1
+                        continue
 
             was_pending = pending is not None
             if was_pending:
@@ -842,6 +989,10 @@ class TaskEngine:
                 self._save_checkpoint(timing, _checkpoint(snapshot.text), status="running")
                 return snapshot.text, stages
 
+            if fetched_code:
+                plan.actions = self._apply_fetched_code(
+                    plan.actions, snapshot, fetched_code)
+
             # Money-movement clicks are never executed by the app: pause
             # before that click (after any benign prefix actions).
             money_guard = money_click_guard(plan.actions, acked)
@@ -906,6 +1057,15 @@ class TaskEngine:
                                 _checkpoint(snapshot.text))
                     else:
                         timing.quality_verdict = "pass"  # user reviewed it; proceed
+
+            if self.mailbox is not None and self.settings.gmail_enabled:
+                _pending_mail = self.mailbox.pop_client_message(timing.task_id)
+                if _pending_mail:
+                    _summary, _draft = _pending_mail
+                    raise HumanPause(
+                        "client_message", "client_reply_draft", _summary[:200],
+                        _checkpoint(snapshot.text),
+                        draft_reply=_draft, email_summary=_summary)
 
             timing.action_count += len(plan.actions)
             timing.current_step = "Running actions"

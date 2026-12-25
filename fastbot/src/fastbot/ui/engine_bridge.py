@@ -63,6 +63,11 @@ class EngineBridge(_BridgeBase):
         self._focus_counts: dict[str, int] = {}
         self._type_cache: dict[str, str] = {}
         self._lock = threading.Lock()
+        # Step 9 Gmail state.
+        self._watcher = None
+        self._gmail_error: str = ""
+        self._gmail_email: str = ""
+        self._gmail_status_cache: tuple[float, dict] = (0.0, {})
 
     def _task_type(self, url: str, instruction: str) -> str:
         from fastbot.agent.learning import task_type_of
@@ -211,6 +216,8 @@ class EngineBridge(_BridgeBase):
                 quality_verdict=timing.quality_verdict or "",
                 heal_attempts=timing.heal_attempts,
                 local_fallback=timing.local_fallback_used,
+                email_summary=getattr(handle, "email_summary", ""),
+                draft_reply=getattr(handle, "draft_reply", ""),
             ))
         return out
 
@@ -301,9 +308,124 @@ class EngineBridge(_BridgeBase):
                 planner = self._engine.planner
                 if hasattr(planner, "vault"):
                     planner.vault = vault
+                # Step 9: tokens become readable at unlock -> attach Gmail;
+                # on lock/detach, stop reading mail (slot stays clean).
+                from fastbot.gmail.auth import vault_unlocked
+                if self.settings.gmail_enabled and vault_unlocked(vault):
+                    await self._attach_gmail()
+                else:
+                    await self._detach_gmail()
 
         self._vault = vault
         self._schedule(_set())
+
+    # -- Step 9 Gmail ----------------------------------------------------------
+
+    def gmail_status(self) -> dict:
+        now = time.monotonic()
+        ts, cached = self._gmail_status_cache
+        if cached and now - ts < 2.0:
+            return dict(cached)
+        status = {"enabled": bool(self.settings.gmail_enabled), "connected": False,
+                  "email": self._gmail_email or "", "push_topic": self.settings.gmail_push_topic or "",
+                  "error": self._gmail_error}
+        vault = self._vault
+        if vault is not None:
+            try:
+                from fastbot.gmail.auth import vault_unlocked
+                if vault_unlocked(vault):
+                    from fastbot.gmail.auth import load_tokens
+                    toks = load_tokens(vault)
+                    if toks:
+                        status["connected"] = True
+                        status["email"] = toks.get("email") or self._gmail_email or ""
+            except Exception:
+                pass
+        if self._engine is not None and getattr(self._engine, "mailbox", None) is not None:
+            status["connected"] = True
+        self._gmail_status_cache = (now, dict(status))
+        return status
+
+    def connect_gmail(self) -> bool:
+        """Start the OAuth connect flow on a side thread (it opens the
+        user's browser and blocks until consent). Returns False when no
+        unlocked vault is available yet."""
+        from fastbot.gmail.auth import vault_unlocked
+        vault = self._vault
+        if not vault_unlocked(vault):
+            self._gmail_error = "unlock the vault first, then connect Gmail"
+            return False
+        threading.Thread(target=self._connect_worker, daemon=True,
+                         name="gmail-connect").start()
+        return True
+
+    def _connect_worker(self) -> None:
+        from fastbot.config import data_dir
+        from fastbot.gmail import auth as gmail_auth
+
+        self._gmail_error = ""
+        secrets = (self.settings.gmail_client_secrets_path
+                   or str(data_dir() / "gmail_credentials.json"))
+        try:
+            email = gmail_auth.run_oauth_flow(secrets, self._vault)
+            self._gmail_email = email or ""
+            self._gmail_status_cache = (0.0, {})
+            self._schedule(self._attach_gmail())
+        except Exception as exc:
+            self._gmail_error = str(exc)
+
+    def disconnect_gmail(self) -> bool:
+        from fastbot.gmail.auth import vault_unlocked
+        vault = self._vault
+        if vault_unlocked(vault):
+            from fastbot.gmail.auth import clear_tokens
+            clear_tokens(vault)
+        self._gmail_email = ""
+        self._gmail_status_cache = (0.0, {})
+        self._schedule(self._detach_gmail())
+        return True
+
+    async def _attach_gmail(self) -> None:
+        if self._engine is None or self._vault is None:
+            return
+        try:
+            from fastbot.gmail import auth as gmail_auth
+            from fastbot.gmail.mailbox import GmailWatcher, MailRouter
+
+            client = gmail_auth.build_client_from_vault(self._vault)
+            if client is None:
+                return
+            llm = getattr(self._engine.planner, "cheap_check", None)
+            router = MailRouter(client, llm=llm if callable(llm) else None)
+            watcher = GmailWatcher(
+                router,
+                active_interval_s=self.settings.gmail_poll_active_s,
+                idle_interval_s=self.settings.gmail_poll_idle_s)
+            from fastbot.gmail.auth import vault_unlocked as _vu
+            watcher.available = lambda: _vu(self._vault)
+            await self._detach_gmail()
+            self._engine.mailbox = router
+            self._watcher = watcher
+            if self.settings.gmail_push_topic:
+                try:
+                    url = watcher.start_push_receiver()
+                    await asyncio.to_thread(client.watch, self.settings.gmail_push_topic, url)
+                except Exception:
+                    pass  # push is best-effort; polling fallback stays on
+            await watcher.start()
+        except Exception:
+            # Never break the engine over mail wiring.
+            self._gmail_error = "gmail attach failed (see log)"
+
+    async def _detach_gmail(self) -> None:
+        if self._watcher is not None:
+            try:
+                await self._watcher.stop()
+            except Exception:
+                pass
+            self._watcher = None
+        if self._engine is not None:
+            self._engine.mailbox = None
 
     def shutdown(self) -> None:
         async def _close() -> None:
@@ -469,6 +591,22 @@ class FakeEngineBridge(_BridgeBase):
 
     def set_vault(self, vault) -> None:
         self._vault = vault  # fake tasks don't resolve values; recorded for parity
+
+    # Step 9 demo surface: preview shows a connected demo mailbox.
+    _demo_gmail_connected = True
+
+    def gmail_status(self) -> dict:
+        return {"enabled": True, "connected": self._demo_gmail_connected,
+                "email": "demo.user@example.com" if self._demo_gmail_connected else "",
+                "push_topic": "", "error": "", "demo": True}
+
+    def connect_gmail(self) -> bool:
+        self._demo_gmail_connected = True
+        return True
+
+    def disconnect_gmail(self) -> bool:
+        self._demo_gmail_connected = False
+        return True
 
     def shutdown(self) -> None:
         self._stop.set()

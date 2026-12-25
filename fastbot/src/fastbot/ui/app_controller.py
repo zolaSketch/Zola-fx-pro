@@ -63,6 +63,9 @@ class TaskCardState:
     quality_verdict: str = ""
     heal_attempts: int = 0
     local_fallback: bool = False
+    # Step 9: client-message summary + draft waiting for the user.
+    email_summary: str = ""
+    draft_reply: str = ""
 
     @property
     def waiting(self) -> bool:
@@ -89,6 +92,8 @@ class TaskCardState:
             "quality_verdict": self.quality_verdict,
             "heal_attempts": self.heal_attempts,
             "local_fallback": self.local_fallback,
+            "email_summary": self.email_summary,
+            "draft_reply": self.draft_reply,
         }
 
 
@@ -349,6 +354,9 @@ _PUBLIC_FIELDS = (
     "local_model_name", "daily_report_enabled", "crash_recovery_enabled",
     "profit_enabled", "pay_by_task_type", "default_pay_per_task_usd",
     "paused_task_types", "learning_db_path",
+    # Step 9 Gmail (non-secret config; tokens/secrets never here):
+    "gmail_enabled", "gmail_code_wait_timeout_s", "gmail_poll_active_s",
+    "gmail_poll_idle_s", "gmail_push_topic", "gmail_client_secrets_path",
 )
 
 # Secret name -> vault entry key (values never touch settings.json).
@@ -470,6 +478,12 @@ def settings_to_view(settings: Settings) -> dict:
         "pay_by_task_type": dict(settings.pay_by_task_type or {}),
         "default_pay_per_task_usd": settings.default_pay_per_task_usd,
         "paused_task_types": list(settings.paused_task_types or []),
+        "gmail_enabled": settings.gmail_enabled,
+        "gmail_code_wait_timeout_s": settings.gmail_code_wait_timeout_s,
+        "gmail_poll_active_s": settings.gmail_poll_active_s,
+        "gmail_poll_idle_s": settings.gmail_poll_idle_s,
+        "gmail_push_topic": settings.gmail_push_topic or "",
+        "gmail_client_secrets_path": settings.gmail_client_secrets_path or "",
         "api_key_set": bool(settings.api_keys),
         "telegram_token_set": bool(settings.telegram_bot_token),
         "ntfy_topic_set": bool(settings.ntfy_topic),
@@ -573,6 +587,25 @@ class AppController:
 
     # -- the UI tick -----------------------------------------------------------
 
+    # -- Step 9 Gmail ---------------------------------------------------------
+    def gmail_status(self) -> dict:
+        fn = getattr(self.bridge, "gmail_status", None)
+        if callable(fn):
+            try:
+                return fn()
+            except Exception:
+                pass
+        return {"enabled": bool(getattr(self.settings, "gmail_enabled", True)),
+                "connected": False, "email": "", "push_topic": ""}
+
+    def connect_gmail(self) -> bool:
+        fn = getattr(self.bridge, "connect_gmail", None)
+        return bool(fn()) if callable(fn) else False
+
+    def disconnect_gmail(self) -> bool:
+        fn = getattr(self.bridge, "disconnect_gmail", None)
+        return bool(fn()) if callable(fn) else False
+
     def poll(self) -> AppSnapshot:
         t0 = time.perf_counter()
         cards = self.bridge.cards()
@@ -593,6 +626,7 @@ class AppController:
         self._record_fake_outcomes(cards)
         stats = self.bridge.stats()
         stats.update(self._learning_stats())
+        stats["gmail"] = self.gmail_status()
         snapshot = AppSnapshot(cards=cards, stats=stats, perf=self.perf())
         self._tick_ms.append((time.perf_counter() - t0) * 1000.0)
         if len(self._tick_ms) > 400:  # rolling window, bounded memory

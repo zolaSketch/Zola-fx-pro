@@ -3,3 +3,7 @@ playwright==1.66.1
 browser-use==1.0.12
 cryptography==51.0.1
 # UI only (Step 5 vault screen, needs desktop Qt libs): PySide6-Essentials==6.12.1
+# Step 9 Gmail (official API client, read-only scope; imported lazily)
+google-api-python-client==2.204.1
+google-auth==2.63.7
+google-auth-oauthlib==1.6.0

@@ -119,6 +119,12 @@ section{display:none}section.on{display:block}
   <label>Smart wait<select id="s_smartwait"><option value="on">on</option><option value="off">off</option></select></label>
   <label>Local model fallback<select id="s_fallback"><option value="on">on</option><option value="off">off</option></select></label>
   <label>Crash recovery<select id="s_crash"><option value="on">on</option><option value="off">off</option></select></label>
+  <label>Gmail (read-only) — codes, confirmation links, client drafts</label>
+  <div class="meta" id="gmailStatus">…</div>
+  <div><button id="gmailConnect" type="button">Connect Gmail</button>
+  <button id="gmailDisconnect" type="button">Disconnect</button></div>
+  <label>Max wait for code/link email (seconds)<input id="s_gmailwait" type="number" step="5" min="5"></label>
+  <label>Pub/Sub push topic (optional)<input id="s_gmailtopic" placeholder="projects/<proj>/topics/<topic>"></label>
   <button class="start" id="saveSettings">Save settings</button>
   <p id="settingsStatus"></p>
 </section>
@@ -140,6 +146,8 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
 $('startBtn').onclick=async()=>{const r=await post('/api/tasks',{url:$('url').value,instruction:$('ins').value});
   if(r.error){alert(r.error)}else{$('ins').value='';tick()}};
 $('demoBtn').onclick=async()=>{await post('/api/demo',{});tick()};
+$('gmailConnect').onclick=async()=>{const r=await post('/api/gmail/connect',{});$('gmailStatus').textContent=r.started?'Connecting… approve in your browser.':'Unlock the vault first.';tick()};
+$('gmailDisconnect').onclick=async()=>{await post('/api/gmail/disconnect',{});tick()};
 $('vaultUnlock').onclick=async()=>{const r=await post('/api/vault/unlock',{password:$('vaultPw').value});$('vaultPw').value='';$('vaultStatus').textContent=r.message||'';tick()};
 $('vaultLock').onclick=async()=>{await post('/api/vault/lock',{});tick()};
 $('saveSettings').onclick=async()=>{const r=await post('/api/settings',{
@@ -151,7 +159,8 @@ $('saveSettings').onclick=async()=>{const r=await post('/api/settings',{
   quality_max_rejection_rate:+$('s_reject').value,quality_max_seconds:+$('s_qsecs').value,
   self_healing_enabled:$('s_healing').value==='on',learning_memory_enabled:$('s_learning').value==='on',
   speculative_execution_enabled:$('s_spec').value==='on',smart_wait_enabled:$('s_smartwait').value==='on',
-  local_fallback_enabled:$('s_fallback').value==='on',crash_recovery_enabled:$('s_crash').value==='on'},
+  local_fallback_enabled:$('s_fallback').value==='on',crash_recovery_enabled:$('s_crash').value==='on',
+  gmail_enabled:true,gmail_code_wait_timeout_s:+$('s_gmailwait').value||90,gmail_push_topic:$('s_gmailtopic').value||null},
   secrets:{api_keys:$('s_apikeys').value||null,ntfy_topic:$('s_ntfytopic').value||null,telegram_bot_token:$('s_token').value||null}});
   $('settingsStatus').textContent=(r.warnings||[]).join(' ')||'Saved. Secrets live in the vault only.';$('settingsStatus').className='ok';tick()};
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -165,6 +174,7 @@ function renderCard(c){
   <div class="meta">⏱ ${c.elapsed_s.toFixed(1)}s · model calls: ${c.model_calls} · cost: $${c.cost_usd.toFixed(4)}${c.cache_outcome?' · cache: '+esc(c.cache_outcome):''}${c.quality_verdict?' · quality: '+esc(c.quality_verdict):''}${c.pay_usd?' · pay $'+c.pay_usd.toFixed(4):''}</div>
   ${c.status==='done'?`<div style="margin-top:6px"><button onclick="outcome('${c.task_id}',true)">✓ Accept</button> <button onclick="outcome('${c.task_id}',false)">✗ Reject</button></div>`:''}
   ${c.error?`<div class="err">⚠️ ${esc(c.error)}</div>`:''}
+  ${c.draft_reply?`<div class="meta" style="margin-top:6px">✉️ <b>Draft reply (edit + send it yourself — FASTBOT never sends):</b><br>${esc(c.draft_reply)}</div>`:''}
   <span class="pill">${esc(c.status)}</span>`;}
 async function tick(){
   const t0=performance.now();
@@ -212,7 +222,10 @@ async function tick(){
     $('s_reject').value=st.quality_max_rejection_rate;$('s_qsecs').value=st.quality_max_seconds;
     $('s_healing').value=st.self_healing_enabled?'on':'off';$('s_learning').value=st.learning_memory_enabled?'on':'off';
     $('s_spec').value=st.speculative_execution_enabled?'on':'off';$('s_smartwait').value=st.smart_wait_enabled?'on':'off';
-    $('s_fallback').value=st.local_fallback_enabled?'on':'off';$('s_crash').value=st.crash_recovery_enabled?'on':'off';}
+    $('s_fallback').value=st.local_fallback_enabled?'on':'off';$('s_crash').value=st.crash_recovery_enabled?'on':'off';
+    $('s_gmailwait').value=st.gmail_code_wait_timeout_s||90;$('s_gmailtopic').value=st.gmail_push_topic||''}
+  const gm=(s.stats||{}).gmail||{};
+  $('gmailStatus').textContent=gm.connected?('Connected'+(gm.email?' as '+gm.email:'')+' (read-only)'):gm.error?('Error: '+gm.error):'Not connected';
 }
 window.outcome=async(id,accepted)=>{await post('/api/quality/outcome',{task_id:id,accepted});tick()};
 window.profitType=async(type,paused)=>{await post('/api/profit/type',{task_type:type,paused});tick()};
@@ -316,6 +329,8 @@ def make_handler(app: PreviewApp):
                 self._send(app.state())
             elif self.path == "/api/report":
                 self._send(app.controller.daily_report())
+            elif self.path == "/api/gmail":
+                self._send(app.controller.gmail_status())
             else:
                 self._send({"error": "not found"}, 404)
 
@@ -336,6 +351,10 @@ def make_handler(app: PreviewApp):
                 self._send({"ok": True, "focused": app.controller.focus_task(body.get("task_id", ""))})
             elif route == "/api/resume":
                 self._send({"ok": True, "resumed": app.controller.resume_task(body.get("task_id", ""))})
+            elif route == "/api/gmail/connect":
+                self._send({"ok": True, "started": app.controller.connect_gmail()})
+            elif route == "/api/gmail/disconnect":
+                self._send({"ok": True, "done": app.controller.disconnect_gmail()})
             elif route == "/api/settings":
                 secrets = body.get("secrets") or {}
                 apply_settings_view(app.settings, body.get("view") or {}, secrets)

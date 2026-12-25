@@ -51,6 +51,9 @@ class TaskTiming:
     speculative_actions: int = 0      # prepared actions overlapped with model time
     smart_wait_seconds: float = 0.0   # exact-element/event waiting (never fixed sleeps)
     quality_seconds: float = 0.0      # seconds added by the quality gate
+    email_wait_seconds: float = 0.0   # Step 9: time waiting for code/link mail
+    email_code_found: bool = False
+    email_link_opened: bool = False
     quality_verdict: str = ""         # pass | fail | unsure | skipped
     quality_reasons: list = field(default_factory=list)
     local_fallback_used: bool = False  # local model/deterministic fallback stepped in
@@ -65,6 +68,7 @@ class TaskTiming:
             "paused_seconds",
             "smart_wait_seconds",
             "quality_seconds",
+            "email_wait_seconds",
             "checkpoint_seconds",
             "total_seconds",
             "navigation_seconds",
